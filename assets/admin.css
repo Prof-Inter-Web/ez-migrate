@@ -55,7 +55,7 @@
 .ezm-icon { width: 30px; height: 30px; color: var(--ezm-accent); }
 
 /* Sub panels */
-.ezm-subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ezm-subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .ezm-sub { border: 1px solid var(--ezm-line); border-radius: 10px; background: #fff; }
 .ezm-sub.ezm-wide { grid-column: 1 / -1; }
 .ezm-sub-head { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px 16px; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; border-radius: 10px; }
@@ -142,7 +142,7 @@
 #ezm-bar-fill.is-error, #ezm-bar-fill.is-cancelled { background: var(--ezm-danger); }
 #ezm-bar-fill.is-paused { background: var(--ezm-warn); }
 .ezm-stages { margin: 20px 0 8px; border: 1px solid var(--ezm-line); border-radius: 10px; }
-.ezm-stage { display: grid; grid-template-columns: 26px 170px 1fr 200px; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--ezm-line); }
+.ezm-stage { display: grid; grid-template-columns: 26px 220px 1fr 200px; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--ezm-line); }
 .ezm-stage:last-child { border-bottom: 0; }
 .ezm-stage-icon { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--ezm-bg); border: 1px solid var(--ezm-line); color: var(--ezm-muted); }
 .ezm-stage.is-done .ezm-stage-icon { background: var(--ezm-ok); border-color: var(--ezm-ok); color: #fff; }

@@ -2,7 +2,7 @@
 
 Extension WordPress libre (GPL) pour migrer un site d'un serveur à l'autre : **push / pull** de la base de données, de la médiathèque, des thèmes et des extensions entre deux WordPress, avec un **rechercher / remplacer compatible avec les données sérialisées**. Export, import SQL et WP-CLI inclus.
 
-Elle couvre les fonctions de WP Migrate Pro, avec un code indépendant (voir `NOTICE.md`).
+Une alternative libre et indépendante aux extensions de migration commerciales (voir `NOTICE.md`).
 
 ## Téléchargement
 
@@ -52,6 +52,7 @@ Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisi
 | **Types de contenu** | Ne migrer que certains types de contenu (articles, pages, produits…), métadonnées comprises. |
 | **Suivi** | Progression par étape (tables, médias, thèmes, extensions), pause / reprise, annulation sans dégât, récapitulatif final. |
 | **Options** | Exclure transients, révisions, spams ; remplacer ou non les GUID ; conserver les extensions actives ou la visibilité moteurs de recherche de la destination. |
+| **Langues** | Interface en anglais et en français (affichée selon la langue de WordPress). Fichier `languages/ez-migrate.pot` fourni pour d’autres traductions. |
 | **WP-CLI** | `wp ez-migrate push|pull|export|import|find-replace|backup|profiles|profile|settings` |
 
 ## Installation
@@ -102,6 +103,7 @@ src/Migration/Migration.php Machine à états reprenable (pilotée par l'UI ou W
 src/Profiles.php           Profils de migration enregistrés
 src/Admin/, assets/        Écran d'administration (JS sans dépendance ni build)
 src/Cli/Command.php        Commandes WP-CLI
+languages/                 Traductions (modèle .pot, français .po/.mo)
 ```
 
 ## Tests
@@ -117,4 +119,3 @@ Les scénarios de bout en bout (push, pull, import, export, rechercher/remplacer
 - Pas de multisite (refusé explicitement).
 - Le scan des fichiers se fait en une requête : très grosses médiathèques (centaines de milliers de fichiers) non optimisées.
 - Après un pull ou un import, l'utilisateur est déconnecté si les comptes diffèrent.
-- Interface en anglais, prête pour la traduction (`ez-migrate`).

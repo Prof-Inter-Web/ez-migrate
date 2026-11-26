@@ -1,0 +1,1015 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: EZ Migrate 0.2.0\n"
+"PO-Revision-Date: 2026-11-26 15:30-0500\n"
+"Last-Translator: EZ Migrate\n"
+"Language-Team: French\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/Admin/AdminPage.php:37 src/Admin/AdminPage.php:110
+msgid "Migrate"
+msgstr "Migrer"
+
+#: src/Admin/AdminPage.php:103 src/Migration/Migration.php:51
+#: src/Operations.php:50
+msgid "Multisite networks are not supported yet."
+msgstr "Les réseaux multisites ne sont pas encore pris en charge."
+
+#: src/Admin/AdminPage.php:109
+msgid "Profiles"
+msgstr "Profils"
+
+#: src/Admin/AdminPage.php:111
+msgid "Backups"
+msgstr "Sauvegardes"
+
+#: src/Admin/AdminPage.php:112
+msgid "Settings"
+msgstr "Réglages"
+
+#: src/Admin/AdminPage.php:113
+msgid "Help"
+msgstr "Aide"
+
+#: src/Admin/AdminPage.php:125
+msgid "New migration"
+msgstr "Nouvelle migration"
+
+#: src/Admin/AdminPage.php:137
+msgid "Action"
+msgstr "Action"
+
+#: src/Admin/AdminPage.php:145
+msgid "Send this site elsewhere"
+msgstr "Envoyer ce site ailleurs"
+
+#: src/Admin/AdminPage.php:146 src/Admin/JsStrings.php:69
+msgid "Export database"
+msgstr "Exporter la base"
+
+#: src/Admin/AdminPage.php:147 src/Admin/AdminPage.php:371
+#: src/Admin/JsStrings.php:108
+msgid "Push"
+msgstr "Push"
+
+#: src/Admin/AdminPage.php:149
+msgid "Bring another site here"
+msgstr "Rapatrier un autre site ici"
+
+#: src/Admin/AdminPage.php:150 src/Admin/JsStrings.php:79
+msgid "Import database"
+msgstr "Importer une base"
+
+#: src/Admin/AdminPage.php:151 src/Admin/AdminPage.php:370
+#: src/Admin/JsStrings.php:107
+msgid "Pull"
+msgstr "Pull"
+
+#: src/Admin/AdminPage.php:153
+msgid "This site only"
+msgstr "Ce site uniquement"
+
+#: src/Admin/AdminPage.php:154 src/Admin/JsStrings.php:72
+msgid "Find & Replace"
+msgstr "Rechercher et remplacer"
+
+#: src/Admin/AdminPage.php:155 src/Admin/JsStrings.php:42
+msgid "Back up database"
+msgstr "Sauvegarder la base"
+
+#: src/Admin/AdminPage.php:178
+msgid "Remote site"
+msgstr "Site distant"
+
+#: src/Admin/AdminPage.php:183 src/Admin/AdminPage.php:358
+msgid "Connection info"
+msgstr "Infos de connexion"
+
+#: src/Admin/AdminPage.php:184
+msgid ""
+"On the other site: Tools → EZ Migrate → Settings. Paste the URL and key "
+"here."
+msgstr ""
+"Sur l’autre site : Outils → EZ Migrate → Réglages. Collez ici l’URL et la "
+"clé."
+
+#: src/Admin/AdminPage.php:186
+msgid "Connect"
+msgstr "Se connecter"
+
+#: src/Admin/AdminPage.php:192
+msgid "SQL file"
+msgstr "Fichier SQL"
+
+#: src/Admin/AdminPage.php:197
+msgid ".sql or .sql.gz, from EZ Migrate, mysqldump or phpMyAdmin."
+msgstr ".sql ou .sql.gz, venant d’EZ Migrate, de mysqldump ou de phpMyAdmin."
+
+#: src/Admin/AdminPage.php:205
+msgid "Database"
+msgstr "Base de données"
+
+#: src/Admin/AdminPage.php:212 src/Admin/JsStrings.php:122
+msgid "Tables"
+msgstr "Tables"
+
+#: src/Admin/AdminPage.php:215
+msgid "Only the selected tables"
+msgstr "Seulement les tables sélectionnées"
+
+#: src/Admin/AdminPage.php:220
+msgid "Back up this site's database first"
+msgstr "Sauvegarder d’abord la base de ce site"
+
+#: src/Admin/AdminPage.php:222 src/Admin/JsStrings.php:88
+msgid "No backup"
+msgstr "Pas de sauvegarde"
+
+#: src/Admin/AdminPage.php:223 src/Admin/JsStrings.php:44
+msgid "Back up the tables that will be replaced"
+msgstr "Sauvegarder les tables qui seront remplacées"
+
+#: src/Admin/AdminPage.php:227
+msgid "Post types"
+msgstr "Types de contenu"
+
+#: src/Admin/AdminPage.php:229 src/Admin/JsStrings.php:37
+msgid "All post types"
+msgstr "Tous les types de contenu"
+
+#: src/Admin/AdminPage.php:230
+msgid "Only the selected post types"
+msgstr "Seulement les types de contenu sélectionnés"
+
+#: src/Admin/AdminPage.php:235
+msgid "Advanced options"
+msgstr "Options avancées"
+
+#: src/Admin/AdminPage.php:237
+msgid "Replace GUIDs"
+msgstr "Remplacer dans les GUID"
+
+#: src/Admin/AdminPage.php:238
+msgid "Exclude transients"
+msgstr "Exclure les transients"
+
+#: src/Admin/AdminPage.php:239
+msgid "Exclude post revisions"
+msgstr "Exclure les révisions"
+
+#: src/Admin/AdminPage.php:240
+msgid "Exclude spam comments"
+msgstr "Exclure les commentaires indésirables"
+
+#: src/Admin/AdminPage.php:241
+msgid "Keep active plugins"
+msgstr "Conserver les extensions actives"
+
+#: src/Admin/AdminPage.php:242
+msgid "Keep search engine visibility"
+msgstr "Conserver la visibilité pour les moteurs de recherche"
+
+#: src/Admin/AdminPage.php:243
+msgid "Compress the file (gzip)"
+msgstr "Compresser le fichier (gzip)"
+
+#: src/Admin/AdminPage.php:247
+msgid "Standard find & replace"
+msgstr "Remplacements standards"
+
+#: src/Admin/AdminPage.php:249
+msgid ""
+"The URLs and paths of the source site are changed to those of the "
+"destination, including inside serialized and JSON data."
+msgstr ""
+"Les URL et chemins du site source sont remplacés par ceux de la destination,"
+" y compris dans les données sérialisées et JSON."
+
+#: src/Admin/AdminPage.php:251
+msgid "Apply these replacements"
+msgstr "Appliquer ces remplacements"
+
+#: src/Admin/AdminPage.php:255
+msgid "Custom find & replace"
+msgstr "Remplacements personnalisés"
+
+#: src/Admin/AdminPage.php:257
+msgid "Find"
+msgstr "Rechercher"
+
+#: src/Admin/AdminPage.php:257
+msgid "Replace"
+msgstr "Remplacer par"
+
+#: src/Admin/AdminPage.php:259
+msgid "Add row"
+msgstr "Ajouter une ligne"
+
+#: src/Admin/AdminPage.php:268 src/Admin/JsStrings.php:85
+msgid "Media files"
+msgstr "Médias"
+
+#: src/Admin/AdminPage.php:269 src/Admin/JsStrings.php:124
+msgid "Theme files"
+msgstr "Thèmes"
+
+#: src/Admin/AdminPage.php:270 src/Admin/JsStrings.php:104
+msgid "Plugin files"
+msgstr "Extensions"
+
+#: src/Admin/AdminPage.php:271 src/Admin/JsStrings.php:99
+msgid "Other files"
+msgstr "Autres fichiers"
+
+#: src/Admin/AdminPage.php:284
+msgid "Compare, then copy new and changed files"
+msgstr "Comparer, puis copier les fichiers nouveaux ou modifiés"
+
+#: src/Admin/AdminPage.php:285
+msgid "Compare, copy, and remove files the source does not have"
+msgstr "Comparer, copier, et supprimer les fichiers absents de la source"
+
+#: src/Admin/AdminPage.php:287
+msgid "Must-use plugins (mu-plugins)"
+msgstr "Extensions indispensables (mu-plugins)"
+
+#: src/Admin/AdminPage.php:288
+msgid "Other files and folders in wp-content (languages, fonts…)"
+msgstr "Autres fichiers et dossiers de wp-content (langues, polices…)"
+
+#: src/Admin/AdminPage.php:289
+msgid "Caches, backups and upgrade folders are always skipped."
+msgstr ""
+"Les dossiers de cache, de sauvegarde et de mise à jour sont toujours "
+"ignorés."
+
+#: src/Admin/AdminPage.php:291
+msgid "All"
+msgstr "Tous"
+
+#: src/Admin/AdminPage.php:292
+msgid "Only the selected ones"
+msgstr "Seulement ceux sélectionnés"
+
+#: src/Admin/AdminPage.php:295
+msgid "EZ Migrate never copies or deletes itself."
+msgstr "EZ Migrate ne se copie et ne se supprime jamais lui-même."
+
+#: src/Admin/AdminPage.php:305
+msgid "Yes, start"
+msgstr "Oui, lancer"
+
+#: src/Admin/AdminPage.php:306
+msgid "Back"
+msgstr "Retour"
+
+#: src/Admin/AdminPage.php:309
+msgid "Profile name"
+msgstr "Nom du profil"
+
+#: src/Admin/AdminPage.php:310
+msgid "e.g. Pull production to local"
+msgstr "ex. : Pull de la prod vers le local"
+
+#: src/Admin/AdminPage.php:311
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/Admin/AdminPage.php:312
+msgid "Save as new"
+msgstr "Enregistrer comme nouveau"
+
+#: src/Admin/AdminPage.php:313 src/Admin/AdminPage.php:338
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/Admin/AdminPage.php:318
+msgid "Save profile"
+msgstr "Enregistrer le profil"
+
+#: src/Admin/AdminPage.php:335
+msgid "Log"
+msgstr "Journal"
+
+#: src/Admin/AdminPage.php:337 src/Admin/JsStrings.php:102
+msgid "Pause"
+msgstr "Pause"
+
+#: src/Admin/AdminPage.php:339
+msgid "Done"
+msgstr "Terminé"
+
+#: src/Admin/AdminPage.php:348
+msgid ""
+"Backups are made before a pull, an import or a find & replace, or with the "
+"\"Back up database\" action. Exports are listed here too."
+msgstr ""
+"Les sauvegardes sont faites avant un pull, un import ou un rechercher-"
+"remplacer, ou avec l’action « Sauvegarder la base ». Les exports sont aussi "
+"listés ici."
+
+#: src/Admin/AdminPage.php:359
+msgid ""
+"Paste this into the other site to connect. Anyone with this key can do what "
+"is allowed below, so keep it secret."
+msgstr ""
+"Collez ceci dans l’autre site pour le connecter. Toute personne qui a cette "
+"clé peut faire ce qui est autorisé ci-dessous : gardez-la secrète."
+
+#: src/Admin/AdminPage.php:362
+msgid "Copy"
+msgstr "Copier"
+
+#: src/Admin/AdminPage.php:363
+msgid "Generate a new key"
+msgstr "Générer une nouvelle clé"
+
+#: src/Admin/AdminPage.php:369
+msgid "Permissions"
+msgstr "Autorisations"
+
+#: src/Admin/AdminPage.php:370
+msgid "other sites can download this site's database and files"
+msgstr "d’autres sites peuvent télécharger la base et les fichiers de ce site"
+
+#: src/Admin/AdminPage.php:371
+msgid "other sites can overwrite this site's database and files"
+msgstr "d’autres sites peuvent écraser la base et les fichiers de ce site"
+
+#: src/Admin/AdminPage.php:372
+msgid "SSL"
+msgstr "SSL"
+
+#: src/Admin/AdminPage.php:372
+msgid "verify certificates of remote sites"
+msgstr "vérifier les certificats des sites distants"
+
+#: src/Admin/AdminPage.php:382
+msgid "Quick start"
+msgstr "Démarrage rapide"
+
+#: src/Admin/AdminPage.php:384
+msgid "Install and activate EZ Migrate on both sites."
+msgstr "Installez et activez EZ Migrate sur les deux sites."
+
+#: src/Admin/AdminPage.php:385
+msgid ""
+"On the site that will be contacted, open Settings and turn on Push and/or "
+"Pull, then copy the connection info."
+msgstr ""
+"Sur le site qui sera contacté, ouvrez Réglages, activez Push et/ou Pull, "
+"puis copiez les infos de connexion."
+
+#: src/Admin/AdminPage.php:386
+msgid ""
+"On the other site, choose Push or Pull, paste the connection info, pick what"
+" to migrate and start."
+msgstr ""
+"Sur l’autre site, choisissez Push ou Pull, collez les infos de connexion, "
+"choisissez quoi migrer et lancez."
+
+#: src/Admin/AdminPage.php:388
+msgid "Push or pull?"
+msgstr "Push ou pull ?"
+
+#: src/Admin/AdminPage.php:389
+msgid ""
+"Push replaces the remote site with this one. Pull replaces this site with "
+"the remote one. The destination keeps working until the very end: tables are"
+" swapped in at once when everything has arrived."
+msgstr ""
+"Le push remplace le site distant par celui-ci. Le pull remplace ce site par "
+"le site distant. La destination continue de fonctionner jusqu’à la fin : les"
+" tables sont basculées d’un coup quand tout est arrivé."
+
+#: src/Admin/AdminPage.php:398
+msgid "Documentation on GitHub"
+msgstr "Documentation sur GitHub"
+
+#: src/Admin/AdminPage.php:424
+msgid "Your session expired. Reload the page."
+msgstr "Votre session a expiré. Rechargez la page."
+
+#: src/Admin/AdminPage.php:486
+msgid "Only .sql and .sql.gz files can be imported."
+msgstr "Seuls les fichiers .sql et .sql.gz peuvent être importés."
+
+#: src/Admin/AdminPage.php:489
+msgid "The upload failed."
+msgstr "L’envoi a échoué."
+
+#: src/Admin/AdminPage.php:500
+msgid "Cannot save the uploaded file."
+msgstr "Impossible d’enregistrer le fichier envoyé."
+
+#: src/Admin/AdminPage.php:535 src/Admin/AdminPage.php:571
+#: src/Admin/AdminPage.php:589
+msgid "File not found."
+msgstr "Fichier introuvable."
+
+#: src/Admin/AdminPage.php:539
+msgid "Cannot copy the backup."
+msgstr "Impossible de copier la sauvegarde."
+
+#: src/Admin/AdminPage.php:579
+msgid "Not allowed."
+msgstr "Non autorisé."
+
+#: src/Admin/JsStrings.php:19
+#, php-format
+msgid "%1$s / %2$s tables"
+msgstr "%1$s / %2$s tables"
+
+#: src/Admin/JsStrings.php:20
+#, php-format
+msgid "%1$s files copied (%2$s)"
+msgstr "%1$s fichiers copiés (%2$s)"
+
+#: src/Admin/JsStrings.php:21
+#, php-format
+msgid "%1$s in %2$s."
+msgstr "%1$s en %2$s."
+
+#: src/Admin/JsStrings.php:22
+#, php-format
+msgid "%1$s min %2$s s"
+msgstr "%1$s min %2$s s"
+
+#: src/Admin/JsStrings.php:23
+#, php-format
+msgid "%1$s of %2$s tables"
+msgstr "%1$s tables sur %2$s"
+
+#: src/Admin/JsStrings.php:24
+#, php-format
+msgid "%1$s of %2$s:"
+msgstr "%1$s sur %2$s :"
+
+#: src/Admin/JsStrings.php:25
+#, php-format
+msgid "%1$s tables (%2$s rows)"
+msgstr "%1$s tables (%2$s lignes)"
+
+#: src/Admin/JsStrings.php:26
+#, php-format
+msgid "%s cancelled"
+msgstr "%s : annulé"
+
+#: src/Admin/JsStrings.php:27
+#, php-format
+msgid "%s complete"
+msgstr "%s : terminé"
+
+#: src/Admin/JsStrings.php:28
+#, php-format
+msgid "%s failed"
+msgstr "%s : échec"
+
+#: src/Admin/JsStrings.php:29
+#, php-format
+msgid "%s file"
+msgstr "%s fichier"
+
+#: src/Admin/JsStrings.php:30
+#, php-format
+msgid "%s files"
+msgstr "%s fichiers"
+
+#: src/Admin/JsStrings.php:31
+#, php-format
+msgid "%s files removed"
+msgstr "%s fichiers supprimés"
+
+#: src/Admin/JsStrings.php:32
+#, php-format
+msgid "%s in progress…"
+msgstr "%s en cours…"
+
+#: src/Admin/JsStrings.php:33
+#, php-format
+msgid "%s s"
+msgstr "%s s"
+
+#: src/Admin/JsStrings.php:34
+#, php-format
+msgid "(%1$s of %2$s)"
+msgstr "(%1$s sur %2$s)"
+
+#: src/Admin/JsStrings.php:35
+msgid "Add at least one custom find & replace."
+msgstr "Ajoutez au moins un remplacement personnalisé."
+
+#: src/Admin/JsStrings.php:36
+#, php-format
+msgid "All (%s)"
+msgstr "Tous (%s)"
+
+#: src/Admin/JsStrings.php:38
+#, php-format
+msgid "All tables with the prefix “%s”"
+msgstr "Toutes les tables avec le préfixe « %s »"
+
+#: src/Admin/JsStrings.php:39
+msgid "Already up to date"
+msgstr "Déjà à jour"
+
+#: src/Admin/JsStrings.php:40
+msgid "B"
+msgstr "o"
+
+#: src/Admin/JsStrings.php:41
+msgid "Back up"
+msgstr "Sauvegarder"
+
+#: src/Admin/JsStrings.php:43
+msgid "Back up the database before the find & replace"
+msgstr "Sauvegarder la base avant le rechercher-remplacer"
+
+#: src/Admin/JsStrings.php:45
+msgid "Back up this site’s database before replacing it"
+msgstr "Sauvegarder la base de ce site avant de la remplacer"
+
+#: src/Admin/JsStrings.php:46
+msgid "Backup"
+msgstr "Sauvegarde"
+
+#: src/Admin/JsStrings.php:47
+msgid "Backup:"
+msgstr "Sauvegarde :"
+
+#: src/Admin/JsStrings.php:48
+msgid "Choose a .sql or .sql.gz file."
+msgstr "Choisissez un fichier .sql ou .sql.gz."
+
+#: src/Admin/JsStrings.php:49
+msgid "Choose an action"
+msgstr "Choisissez une action"
+
+#: src/Admin/JsStrings.php:50
+msgid "Choose something to migrate."
+msgstr "Choisissez quelque chose à migrer."
+
+#: src/Admin/JsStrings.php:51
+msgid "Click again to cancel"
+msgstr "Cliquez encore pour annuler"
+
+#: src/Admin/JsStrings.php:52
+msgid "Click again to delete"
+msgstr "Cliquez encore pour supprimer"
+
+#: src/Admin/JsStrings.php:53
+msgid "Click again: sites using the old key will be disconnected"
+msgstr ""
+"Cliquez encore : les sites qui utilisent l’ancienne clé seront déconnectés"
+
+#: src/Admin/JsStrings.php:54
+msgid "Click again: this replaces the current database"
+msgstr "Cliquez encore : la base actuelle sera remplacée"
+
+#: src/Admin/JsStrings.php:55
+msgid "Compare & copy new or changed files"
+msgstr "Comparer et copier les fichiers nouveaux ou modifiés"
+
+#: src/Admin/JsStrings.php:56
+msgid "Compare & remove"
+msgstr "Comparer et supprimer"
+
+#: src/Admin/JsStrings.php:57
+msgid "Confirm delete"
+msgstr "Confirmer la suppression"
+
+#: src/Admin/JsStrings.php:58
+#, php-format
+msgid "Connected to %1$s — WordPress %2$s"
+msgstr "Connecté à %1$s — WordPress %2$s"
+
+#: src/Admin/JsStrings.php:59
+#, php-format
+msgid ""
+"Connected to %s, but it does not accept pushes. Turn on “Push” in its EZ "
+"Migrate settings."
+msgstr ""
+"Connecté à %s, mais ce site n’accepte pas les push. Activez « Push » dans "
+"ses réglages EZ Migrate."
+
+#: src/Admin/JsStrings.php:60
+#, php-format
+msgid ""
+"Connected to %s, but it does not allow pulls. Turn on “Pull” in its EZ "
+"Migrate settings."
+msgstr ""
+"Connecté à %s, mais ce site n’autorise pas les pull. Activez « Pull » dans "
+"ses réglages EZ Migrate."
+
+#: src/Admin/JsStrings.php:61
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: src/Admin/JsStrings.php:62
+msgid "Copied"
+msgstr "Copié"
+
+#: src/Admin/JsStrings.php:63
+msgid "Date"
+msgstr "Date"
+
+#: src/Admin/JsStrings.php:64
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/Admin/JsStrings.php:65
+msgid "Download"
+msgstr "Télécharger"
+
+#: src/Admin/JsStrings.php:66
+#, php-format
+msgid "Download %s"
+msgstr "Télécharger %s"
+
+#: src/Admin/JsStrings.php:67
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/Admin/JsStrings.php:68
+msgid "Export"
+msgstr "Exporter"
+
+#: src/Admin/JsStrings.php:70
+msgid "Export file"
+msgstr "Export"
+
+#: src/Admin/JsStrings.php:71
+msgid "File"
+msgstr "Fichier"
+
+#: src/Admin/JsStrings.php:73
+msgid "Find & replace"
+msgstr "Rechercher et remplacer"
+
+#: src/Admin/JsStrings.php:74
+msgid "Finish"
+msgstr "Finalisation"
+
+#: src/Admin/JsStrings.php:75
+#, php-format
+msgid "From %s"
+msgstr "Depuis %s"
+
+#: src/Admin/JsStrings.php:76
+msgid "GB"
+msgstr "Go"
+
+#: src/Admin/JsStrings.php:77
+msgid "Give it a name."
+msgstr "Donnez-lui un nom."
+
+#: src/Admin/JsStrings.php:78
+msgid "Import"
+msgstr "Importer"
+
+#: src/Admin/JsStrings.php:80
+msgid "Import file"
+msgstr "Import du fichier"
+
+#: src/Admin/JsStrings.php:81
+msgid "KB"
+msgstr "Ko"
+
+#: src/Admin/JsStrings.php:82
+msgid "Loading…"
+msgstr "Chargement…"
+
+#: src/Admin/JsStrings.php:83
+msgid "MB"
+msgstr "Mo"
+
+#: src/Admin/JsStrings.php:84
+msgid "Match case"
+msgstr "Respecter la casse"
+
+#: src/Admin/JsStrings.php:86
+msgid "Must-use plugins"
+msgstr "Extensions indispensables"
+
+#: src/Admin/JsStrings.php:87
+msgid "New key generated"
+msgstr "Nouvelle clé générée"
+
+#: src/Admin/JsStrings.php:89
+msgid "No backups yet."
+msgstr "Aucune sauvegarde pour l’instant."
+
+#: src/Admin/JsStrings.php:90
+msgid "No file yet"
+msgstr "Aucun fichier"
+
+#: src/Admin/JsStrings.php:91
+msgid "No saved profiles yet."
+msgstr "Aucun profil enregistré pour l’instant."
+
+#: src/Admin/JsStrings.php:92
+msgid "None"
+msgstr "Aucune"
+
+#: src/Admin/JsStrings.php:93
+msgid "Not connected"
+msgstr "Non connecté"
+
+#: src/Admin/JsStrings.php:94
+msgid "Not migrated"
+msgstr "Non migré"
+
+#: src/Admin/JsStrings.php:95
+msgid "Nothing selected"
+msgstr "Rien de sélectionné"
+
+#: src/Admin/JsStrings.php:96
+msgid "Nothing to replace"
+msgstr "Rien à remplacer"
+
+#: src/Admin/JsStrings.php:97
+msgid "Nothing to replace automatically."
+msgstr "Rien à remplacer automatiquement."
+
+#: src/Admin/JsStrings.php:98
+msgid "Off"
+msgstr "Désactivé"
+
+#: src/Admin/JsStrings.php:100
+msgid "Other wp-content files"
+msgstr "Autres fichiers de wp-content"
+
+#: src/Admin/JsStrings.php:101
+msgid "Paste the connection info first."
+msgstr "Collez d’abord les infos de connexion."
+
+#: src/Admin/JsStrings.php:103
+msgid "Paused"
+msgstr "En pause"
+
+#: src/Admin/JsStrings.php:105
+msgid "Prepare destination"
+msgstr "Préparation de la destination"
+
+#: src/Admin/JsStrings.php:106
+msgid "Profile:"
+msgstr "Profil :"
+
+#: src/Admin/JsStrings.php:109
+msgid "Regular expression (e.g. #pattern#i)"
+msgstr "Expression régulière (ex. : #motif#i)"
+
+#: src/Admin/JsStrings.php:110
+msgid "Remove"
+msgstr "Retirer"
+
+#: src/Admin/JsStrings.php:111
+msgid "Request failed."
+msgstr "La requête a échoué."
+
+#: src/Admin/JsStrings.php:112
+msgid "Restore"
+msgstr "Restaurer"
+
+#: src/Admin/JsStrings.php:113
+msgid "Resume"
+msgstr "Reprendre"
+
+#: src/Admin/JsStrings.php:114
+msgid "Resuming…"
+msgstr "Reprise…"
+
+#: src/Admin/JsStrings.php:115
+msgid "Retrying…"
+msgstr "Nouvel essai…"
+
+#: src/Admin/JsStrings.php:116
+msgid "Run"
+msgstr "Lancer"
+
+#: src/Admin/JsStrings.php:117
+msgid "Saved"
+msgstr "Enregistré"
+
+#: src/Admin/JsStrings.php:118
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+#: src/Admin/JsStrings.php:119
+msgid ""
+"Set up a migration, then click “Save profile” to run it again in one click."
+msgstr ""
+"Préparez une migration, puis cliquez sur « Enregistrer le profil » pour la "
+"relancer en un clic."
+
+#: src/Admin/JsStrings.php:120
+msgid "Size"
+msgstr "Taille"
+
+#: src/Admin/JsStrings.php:121
+msgid "Start from scratch"
+msgstr "Repartir de zéro"
+
+#: src/Admin/JsStrings.php:123 src/Migration/Migration.php:104
+msgid "The remote site is a multisite network, which is not supported yet."
+msgstr ""
+"Le site distant est un réseau multisite, ce qui n’est pas encore pris en "
+"charge."
+
+#: src/Admin/JsStrings.php:125
+msgid "This site"
+msgstr "Ce site"
+
+#: src/Admin/JsStrings.php:126
+msgid ""
+"This site’s database was replaced. If you get logged out, log in with the "
+"accounts of the source site."
+msgstr ""
+"La base de ce site a été remplacée. Si vous êtes déconnecté, reconnectez-"
+"vous avec les comptes du site source."
+
+#: src/Admin/JsStrings.php:127
+msgid "This will change values in the database of THIS site."
+msgstr "Des valeurs de la base de CE site vont être modifiées."
+
+#: src/Admin/JsStrings.php:128
+#, php-format
+msgid "This will overwrite %1$s of %2$s. There is no undo on the remote site."
+msgstr ""
+"Cette opération va écraser %1$s de %2$s. Impossible d’annuler sur le site "
+"distant."
+
+#: src/Admin/JsStrings.php:129
+#, php-format
+msgid "This will overwrite %1$s of THIS site (%2$s) with %3$s."
+msgstr "Cette opération va écraser %1$s de CE site (%2$s) avec %3$s."
+
+#: src/Admin/JsStrings.php:130
+msgid ""
+"This will replace the tables of THIS site with the content of the file."
+msgstr "Les tables de CE site vont être remplacées par le contenu du fichier."
+
+#: src/Admin/JsStrings.php:131
+#, php-format
+msgid "To %s"
+msgstr "Vers %s"
+
+#: src/Admin/JsStrings.php:132
+msgid "Type"
+msgstr "Type"
+
+#: src/Admin/JsStrings.php:133
+#, php-format
+msgid "Unexpected server response (HTTP %s):"
+msgstr "Réponse inattendue du serveur (HTTP %s) :"
+
+#: src/Admin/JsStrings.php:134
+msgid "Uploading…"
+msgstr "Envoi…"
+
+#: src/Admin/JsStrings.php:135
+msgid ""
+"Use the “Back up database” action, or tick “Back up” before a pull or an "
+"import."
+msgstr ""
+"Utilisez l’action « Sauvegarder la base », ou cochez la sauvegarde avant un "
+"pull ou un import."
+
+#: src/Admin/JsStrings.php:136
+msgid "You may need to log in again afterwards."
+msgstr "Vous devrez peut-être vous reconnecter ensuite."
+
+#: src/Admin/JsStrings.php:137
+#, php-format
+msgid "exported from %s"
+msgstr "exporté depuis %s"
+
+#: src/Admin/JsStrings.php:138
+#, php-format
+msgid "last run %s"
+msgstr "dernier lancement %s"
+
+#: src/Admin/JsStrings.php:139
+msgid "never run"
+msgstr "jamais lancé"
+
+#: src/Admin/JsStrings.php:140
+msgid "replacements"
+msgstr "remplacements"
+
+#: src/Admin/JsStrings.php:141
+msgid "saved"
+msgstr "enregistré"
+
+#: src/Admin/JsStrings.php:142
+msgid "the database"
+msgstr "la base de données"
+
+#: src/Admin/JsStrings.php:143
+msgid "the database and files"
+msgstr "la base de données et les fichiers"
+
+#: src/Admin/JsStrings.php:144
+msgid "the files"
+msgstr "les fichiers"
+
+#: src/Migration/Migration.php:107
+msgid ""
+"The remote site does not accept pushes. Turn on \"Allow push\" in its EZ "
+"Migrate settings."
+msgstr ""
+"Le site distant n’accepte pas les push. Activez « Push » dans ses réglages "
+"EZ Migrate."
+
+#: src/Migration/Migration.php:110
+msgid ""
+"The remote site does not allow pulls. Turn on \"Allow pull\" in its EZ "
+"Migrate settings."
+msgstr ""
+"Le site distant n’autorise pas les pull. Activez « Pull » dans ses réglages "
+"EZ Migrate."
+
+#: src/Migration/Migration.php:113
+msgid "That connection info belongs to this very site."
+msgstr "Ces infos de connexion sont celles de ce site-ci."
+
+#: src/Migration/Migration.php:154
+msgid "No tables to migrate."
+msgstr "Aucune table à migrer."
+
+#: src/Migration/Migration.php:171
+msgid "Upload a .sql or .sql.gz file to import."
+msgstr "Envoyez un fichier .sql ou .sql.gz à importer."
+
+#. translators: %s: table name
+#: src/Migration/Migration.php:242
+#, php-format
+msgid "Table %s does not exist on the source site."
+msgstr "La table %s n’existe pas sur le site source."
+
+#: src/Migration/Migration.php:328
+msgid "This migration no longer exists."
+msgstr "Cette migration n’existe plus."
+
+#: src/Migration/Migration.php:643
+msgid "No CREATE TABLE statement was found in the file."
+msgstr "Aucune instruction CREATE TABLE n’a été trouvée dans le fichier."
+
+#: src/Operations.php:63
+msgid "Allow push (accept data from other sites)"
+msgstr "Push (accepter les données d’autres sites)"
+
+#: src/Operations.php:63
+msgid "Allow pull (let other sites download this site)"
+msgstr "Pull (laisser d’autres sites télécharger ce site)"
+
+#. translators: %s: setting label
+#: src/Operations.php:65
+#, php-format
+msgid "The remote site refuses this. Turn on \"%s\" in its EZ Migrate settings."
+msgstr "Le site distant refuse. Activez « %s » dans ses réglages EZ Migrate."
+
+#: src/Profiles.php:42
+msgid "Give the profile a name."
+msgstr "Donnez un nom au profil."
+
+#: src/Profiles.php:51
+msgid "This kind of migration cannot be saved as a profile."
+msgstr "Ce type de migration ne peut pas être enregistré comme profil."
+
+#: src/Remote/Sites.php:86
+msgid ""
+"If the remote site uses a self-signed certificate, turn off SSL verification"
+" in the settings."
+msgstr ""
+"Si le site distant utilise un certificat auto-signé, désactivez la "
+"vérification SSL dans les réglages."
+
+#. translators: %s: URL
+#: src/Remote/Sites.php:99
+#, php-format
+msgid ""
+"The remote site redirects to %s. Use the URL shown in its own connection "
+"info."
+msgstr ""
+"Le site distant redirige vers %s. Utilisez l’URL indiquée dans ses propres "
+"infos de connexion."
+
+#. translators: %s: error message
+#: src/Remote/Sites.php:121
+#, php-format
+msgid "Could not reach the remote site: %s"
+msgstr "Impossible de joindre le site distant : %s"
+
+#: src/Settings.php:72
+msgid ""
+"Paste the connection info from the other site: its URL on the first line and"
+" its key on the second."
+msgstr ""
+"Collez les infos de connexion de l’autre site : son URL sur la première "
+"ligne et sa clé sur la seconde."

@@ -78,6 +78,7 @@ class AdminPage {
 				'uploadMax' => (int) min( wp_max_upload_size(), 2 * MB_IN_BYTES ),
 				'profiles'  => \EzMigrate\Profiles::all(),
 				'version'   => EZ_MIGRATE_VERSION,
+				'i18n'      => JsStrings::get(),
 			)
 		);
 	}
@@ -141,15 +142,15 @@ class AdminPage {
 							<div class="ezm-actions">
 								<?php
 								$groups = array(
-									__( 'Replace another site with this one', 'ez-migrate' ) => array(
+									__( 'Send this site elsewhere', 'ez-migrate' ) => array(
 										'export' => array( __( 'Export database', 'ez-migrate' ), 'export' ),
 										'push'   => array( __( 'Push', 'ez-migrate' ), 'push' ),
 									),
-									__( 'Replace this site with another one', 'ez-migrate' ) => array(
+									__( 'Bring another site here', 'ez-migrate' ) => array(
 										'import' => array( __( 'Import database', 'ez-migrate' ), 'import' ),
 										'pull'   => array( __( 'Pull', 'ez-migrate' ), 'pull' ),
 									),
-									__( 'Tools for this site', 'ez-migrate' ) => array(
+									__( 'This site only', 'ez-migrate' ) => array(
 										'find_replace' => array( __( 'Find & Replace', 'ez-migrate' ), 'search' ),
 										'backup'       => array( __( 'Back up database', 'ez-migrate' ), 'backup' ),
 									),

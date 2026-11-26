@@ -9,6 +9,7 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       ez-migrate
+ * Domain Path:       /languages
  *
  * EZ Migrate is free software: you can redistribute it and/or modify it
  * under the terms of the GNU General Public License as published by the Free
@@ -50,6 +51,7 @@ spl_autoload_register(
 			'EzMigrate\\Remote\\RemoteException' => 'src/Remote/Sites.php',
 			'EzMigrate\\Migration\\Migration'    => 'src/Migration/Migration.php',
 			'EzMigrate\\Admin\\AdminPage'        => 'src/Admin/AdminPage.php',
+			'EzMigrate\\Admin\\JsStrings'        => 'src/Admin/JsStrings.php',
 			'EzMigrate\\Cli\\Command'            => 'src/Cli/Command.php',
 		);
 		if ( isset( $map[ $class ] ) ) {
@@ -59,6 +61,13 @@ spl_autoload_register(
 );
 
 EzMigrate\Remote\Server::register();
+
+add_action(
+	'init',
+	function () {
+		load_plugin_textdomain( 'ez-migrate', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+	}
+);
 
 if ( is_admin() ) {
 	EzMigrate\Admin\AdminPage::register();
