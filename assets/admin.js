@@ -1,384 +1,702 @@
-/* EZ Migrate admin screen. No build step, no dependencies. */
+/* EZ Migrate admin screen. Plain JavaScript, no build step. */
 ( function () {
 	'use strict';
 
-	var R = window.EzMigrate;
+	var E = window.EzMigrate;
 	var $ = function ( sel, ctx ) { return ( ctx || document ).querySelector( sel ); };
 	var $$ = function ( sel, ctx ) { return Array.prototype.slice.call( ( ctx || document ).querySelectorAll( sel ) ); };
 
+	var LABELS = { push: 'Push', pull: 'Pull', 'export': 'Export database', 'import': 'Import database', find_replace: 'Find & Replace', backup: 'Back up database' };
+	var BUTTONS = { push: 'Push', pull: 'Pull', 'export': 'Export', 'import': 'Import', find_replace: 'Find & Replace', backup: 'Back up' };
+
 	var state = {
-		intent: 'push',
-		connected: null,   // result of "connect"
-		upload: null,      // name of the uploaded import file
+		intent: null,
+		connected: null,     // result of "connect" (push / pull)
+		source: null,        // { prefix, tables, roots, post_types }
+		upload: null,        // uploaded import file name
+		uploadPairs: [],
+		standard: [],        // automatic find & replace pairs
+		profileId: '',
+		profileName: '',
+		pending: null,       // profile config waiting for the source lists
+		autoStart: false,
 		migration: null,
+		paused: false,
 		cancelled: false
 	};
+
+	/* Helpers ------------------------------------------------------------- */
 
 	function post( action, data, file ) {
 		var body = new FormData();
 		body.append( 'action', 'ez_migrate_' + action );
-		body.append( 'nonce', R.nonce );
+		body.append( 'nonce', E.nonce );
 		Object.keys( data || {} ).forEach( function ( k ) { body.append( k, data[ k ] ); } );
-		if ( file ) {
-			body.append( 'chunk', file, 'chunk' );
-		}
-		return fetch( R.ajax, { method: 'POST', body: body, credentials: 'same-origin' } )
-			.then( function ( res ) {
-				return res.text().then( function ( text ) {
-					var json;
-					try { json = JSON.parse( text ); } catch ( e ) {
-						throw new Error( 'Unexpected server response (HTTP ' + res.status + '): ' + text.replace( /<[^>]+>/g, ' ' ).slice( 0, 300 ) );
-					}
-					if ( ! json.success ) {
-						throw new Error( json.data && json.data.message ? json.data.message : 'Request failed.' );
-					}
-					return json.data;
-				} );
+		if ( file ) { body.append( 'chunk', file, 'chunk' ); }
+		return fetch( E.ajax, { method: 'POST', body: body, credentials: 'same-origin' } ).then( function ( res ) {
+			return res.text().then( function ( text ) {
+				var json;
+				try { json = JSON.parse( text ); } catch ( e ) {
+					throw new Error( 'Unexpected server response (HTTP ' + res.status + '): ' + text.replace( /<[^>]+>/g, ' ' ).slice( 0, 300 ) );
+				}
+				if ( ! json.success ) { throw new Error( json.data && json.data.message ? json.data.message : 'Request failed.' ); }
+				return json.data;
 			} );
+		} );
 	}
-
-	function status( el, text, kind ) {
-		el.textContent = text || '';
-		el.className = 'ezm-status' + ( kind ? ' is-' + kind : '' );
-	}
-
-	function esc( s ) {
-		var d = document.createElement( 'div' );
-		d.textContent = s;
-		return d.innerHTML;
-	}
-
+	function status( el, text, kind ) { el.textContent = text || ''; el.className = 'ezm-status' + ( kind ? ' is-' + kind : '' ); }
+	function esc( s ) { var d = document.createElement( 'div' ); d.textContent = s == null ? '' : String( s ); return d.innerHTML; }
 	function size( bytes ) {
 		var u = [ 'B', 'KB', 'MB', 'GB' ], i = 0;
+		bytes = bytes || 0;
 		while ( bytes >= 1024 && i < u.length - 1 ) { bytes /= 1024; i++; }
 		return ( i ? bytes.toFixed( 1 ) : bytes ) + ' ' + u[ i ];
 	}
+	function host( url ) { try { return new URL( url ).host; } catch ( e ) { return url; } }
+	function duration( s ) { return s < 60 ? s + ' s' : Math.floor( s / 60 ) + ' min ' + ( s % 60 ) + ' s'; }
+	function checkedValues( box ) { return $$( 'input[type=checkbox]:checked', box ).map( function ( i ) { return i.value; } ); }
+	function radio( name ) { var el = $( 'input[name=' + name + ']:checked' ); return el ? el.value : null; }
+	function setRadio( name, value ) { var el = $( 'input[name=' + name + '][value="' + value + '"]' ); if ( el ) { el.checked = true; } }
+	function isOn( name ) { var el = $( '[name=' + name + ']' ); return !! ( el && el.checked ); }
+	function setOn( name, on ) { var el = $( '[name=' + name + ']' ); if ( el ) { el.checked = !! on; } }
+	function twoClick( btn, label, fn ) {
+		if ( btn.dataset.armed !== '1' ) {
+			btn.dataset.armed = '1';
+			btn.dataset.text = btn.textContent;
+			btn.textContent = label;
+			setTimeout( function () { if ( btn.dataset.armed === '1' ) { btn.dataset.armed = ''; btn.textContent = btn.dataset.text; } }, 4000 );
+			return;
+		}
+		btn.dataset.armed = '';
+		fn();
+	}
 
-	/* Tabs ---------------------------------------------------------------- */
+	/* Tabs ------------------------------------------------------------------ */
 
 	function showTab( name ) {
-		$$( '.ezm-tabs .nav-tab' ).forEach( function ( a ) { a.classList.toggle( 'nav-tab-active', a.dataset.tab === name ); } );
-		$$( '.ezm-tab' ).forEach( function ( s ) { s.hidden = s.id !== 'ezm-tab-' + name; } );
-		if ( 'files' === name ) { loadFiles(); }
+		$$( '.ezm-tab' ).forEach( function ( a ) { a.classList.toggle( 'is-active', a.dataset.tab === name ); } );
+		$$( '.ezm-page' ).forEach( function ( s ) { s.hidden = s.id !== 'ezm-page-' + name; } );
+		if ( name === 'backups' ) { loadFiles(); }
+		if ( name === 'profiles' ) { renderProfiles(); }
+		if ( location.hash !== '#' + name ) { history.replaceState( null, '', '#' + name ); }
 	}
-	$$( '.ezm-tabs .nav-tab' ).forEach( function ( a ) {
-		a.addEventListener( 'click', function ( e ) { e.preventDefault(); showTab( a.dataset.tab ); history.replaceState( null, '', '#' + a.dataset.tab ); } );
+	$$( '.ezm-tab' ).forEach( function ( a ) { a.addEventListener( 'click', function ( e ) { e.preventDefault(); showTab( a.dataset.tab ); } ); } );
+	$$( '[data-goto]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { resetForm(); showTab( b.dataset.goto ); } ); } );
+
+	/* Panels ---------------------------------------------------------------- */
+
+	function setOpen( panel, open ) { panel.classList.toggle( 'is-open', open ); }
+	$$( '.ezm-panel:not(.ezm-static) > .ezm-panel-head' ).forEach( function ( head ) {
+		var toggle = function () { setOpen( head.parentNode, ! head.parentNode.classList.contains( 'is-open' ) ); };
+		head.addEventListener( 'click', toggle );
+		head.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Enter' || e.key === ' ' ) { e.preventDefault(); toggle(); } } );
 	} );
-	if ( /^#(settings|files)$/.test( location.hash ) ) { showTab( location.hash.slice( 1 ) ); }
+	$$( '.ezm-sub-head' ).forEach( function ( head ) {
+		head.addEventListener( 'click', function () { head.parentNode.classList.toggle( 'is-open' ); } );
+	} );
+	function panel( name ) { return $( '.ezm-panel[data-panel="' + name + '"]' ); }
 
-	/* Find & replace rows -------------------------------------------------- */
+	/* Checklists ------------------------------------------------------------- */
 
-	function addPair( find, replace, regex ) {
-		var tr = document.createElement( 'tr' );
-		tr.innerHTML = '<td><input type="text" class="large-text code" data-k="find"></td>' +
-			'<td><input type="text" class="large-text code" data-k="replace"></td>' +
-			'<td><input type="checkbox" data-k="regex" title="Regular expression, e.g. #pattern#i"></td>' +
-			'<td><button type="button" class="button-link ezm-remove" aria-label="Remove">✕</button></td>';
-		$( '[data-k=find]', tr ).value = find || '';
-		$( '[data-k=replace]', tr ).value = replace || '';
-		$( '[data-k=regex]', tr ).checked = !! regex;
-		$( '.ezm-remove', tr ).addEventListener( 'click', function () { tr.remove(); } );
-		$( '#ezm-pairs' ).appendChild( tr );
-	}
-	function setPairs( pairs ) {
-		$( '#ezm-pairs' ).innerHTML = '';
-		( pairs || [] ).forEach( function ( p ) { addPair( p.find, p.replace, p.regex ); } );
-		addPair( '', '' );
-	}
-	function getPairs() {
-		return $$( '#ezm-pairs tr' ).map( function ( tr ) {
-			return { find: $( '[data-k=find]', tr ).value, replace: $( '[data-k=replace]', tr ).value, regex: $( '[data-k=regex]', tr ).checked };
-		} ).filter( function ( p ) { return p.find !== ''; } );
-	}
-	$( '#ezm-add-pair' ).addEventListener( 'click', function () { addPair( '', '' ); } );
-
-	/* Tables and file pickers --------------------------------------------- */
-
-	function fillSelect( select, items, label, preselect ) {
-		select.innerHTML = '';
+	function fillChecklist( box, items, checked ) {
+		box.innerHTML = '';
 		items.forEach( function ( item ) {
-			var o = document.createElement( 'option' );
-			o.value = typeof item === 'string' ? item : item.name;
-			o.textContent = label ? label( item ) : o.value;
-			o.selected = preselect ? preselect( item ) : false;
-			select.appendChild( o );
+			var label = document.createElement( 'label' );
+			label.className = 'ezm-check';
+			label.innerHTML = '<input type="checkbox"> <span></span>';
+			$( 'input', label ).value = item.value;
+			$( 'input', label ).checked = checked ? checked( item ) : false;
+			$( 'span', label ).textContent = item.label;
+			box.appendChild( label );
 		} );
 	}
 
 	function fillSource( source ) {
+		state.source = source;
 		var prefix = source.prefix;
 		$( '#ezm-prefix-label' ).textContent = 'All tables with the prefix “' + prefix + '”';
-		fillSelect( $( '#ezm-tables' ), source.tables, function ( t ) { return t.name + '  (' + size( t.bytes ) + ')'; }, function ( t ) { return t.name.indexOf( prefix ) === 0; } );
-		fillSelect( $( '#ezm-themes' ), source.roots.themes || [] );
-		fillSelect( $( '#ezm-plugins' ), source.roots.plugins || [] );
+		fillChecklist( $( '#ezm-tables' ), source.tables.map( function ( t ) { return { value: t.name, label: t.name + ' (' + size( t.bytes ) + ')' }; } ), function ( i ) { return i.value.indexOf( prefix ) === 0; } );
+		fillChecklist( $( '#ezm-post-types' ), ( source.post_types || [] ).map( function ( p ) { return { value: p.name, label: p.name + ' (' + p.count + ')' }; } ), function () { return true; } );
+		[ 'themes', 'plugins' ].forEach( function ( root ) {
+			fillChecklist( $( '#ezm-' + root ), ( ( source.roots || {} )[ root ] || [] ).map( function ( n ) { return { value: n, label: n }; } ) );
+		} );
+		if ( state.pending ) { applyConfig( state.pending ); state.pending = null; }
+		update();
 	}
 
-	$$( 'input[name=tables_mode]' ).forEach( function ( r ) {
-		r.addEventListener( 'change', function () { $( '#ezm-tables' ).disabled = $( 'input[name=tables_mode]:checked' ).value !== 'pick'; } );
-	} );
-	[ 'themes', 'plugins' ].forEach( function ( root ) {
-		$$( 'input[name=files_' + root + ']' ).forEach( function ( r ) {
-			r.addEventListener( 'change', function () { $( '#ezm-' + root ).disabled = $( 'input[name=files_' + root + ']:checked' ).value !== 'pick'; } );
-		} );
-	} );
-	$( '#ezm-database' ).addEventListener( 'change', function () { $( '#ezm-db-options' ).hidden = ! this.checked; } );
+	/* Find & replace ----------------------------------------------------------- */
 
-	/* Intent ---------------------------------------------------------------- */
+	function addPair( p ) {
+		p = p || {};
+		var row = document.createElement( 'div' );
+		row.className = 'ezm-pair';
+		row.innerHTML = '<input type="text" class="ezm-input ezm-code" data-k="find" placeholder="//old-site.test">' +
+			'<span class="ezm-arrow" aria-hidden="true">→</span>' +
+			'<input type="text" class="ezm-input ezm-code" data-k="replace" placeholder="//new-site.test">' +
+			'<button type="button" class="ezm-icon-btn ezm-remove" title="Remove" aria-label="Remove">×</button>' +
+			'<button type="button" class="ezm-flag" data-k="regex" title="Regular expression (e.g. #pattern#i)">.*</button>' +
+			'<button type="button" class="ezm-flag" data-k="case" title="Match case">Aa</button>';
+		$( '[data-k=find]', row ).value = p.find || '';
+		$( '[data-k=replace]', row ).value = p.replace || '';
+		$( '[data-k=regex]', row ).classList.toggle( 'is-on', !! p.regex );
+		$( '[data-k=case]', row ).classList.toggle( 'is-on', ! p.case_insensitive );
+		$$( '.ezm-flag', row ).forEach( function ( b ) { b.addEventListener( 'click', function () { b.classList.toggle( 'is-on' ); update(); } ); } );
+		$( '.ezm-remove', row ).addEventListener( 'click', function () { row.remove(); if ( ! $$( '#ezm-pairs .ezm-pair' ).length ) { addPair(); } update(); } );
+		$$( 'input', row ).forEach( function ( i ) { i.addEventListener( 'input', update ); } );
+		$( '#ezm-pairs' ).appendChild( row );
+	}
+	function setPairs( pairs ) {
+		$( '#ezm-pairs' ).innerHTML = '';
+		( pairs || [] ).forEach( addPair );
+		addPair();
+	}
+	function getPairs() {
+		return $$( '#ezm-pairs .ezm-pair' ).map( function ( row ) {
+			return {
+				find: $( '[data-k=find]', row ).value,
+				replace: $( '[data-k=replace]', row ).value,
+				regex: $( '[data-k=regex]', row ).classList.contains( 'is-on' ),
+				case_insensitive: ! $( '[data-k=case]', row ).classList.contains( 'is-on' )
+			};
+		} ).filter( function ( p ) { return p.find !== ''; } );
+	}
+	$( '#ezm-add-pair' ).addEventListener( 'click', function () { addPair(); } );
 
-	function isReady() {
+	function pairsSummary( pairs ) {
+		return pairs.map( function ( p ) { return '<span class="ezm-pair-sum">' + esc( p.find ) + ' <b>→</b> ' + esc( p.replace ) + '</span>'; } ).join( '<i>|</i>' );
+	}
+	function setStandard( pairs ) {
+		state.standard = pairs || [];
+		$( '#ezm-standard-list' ).innerHTML = state.standard.length ? state.standard.map( function ( p ) {
+			return '<div class="ezm-pair ezm-pair-static"><code>' + esc( p.find ) + '</code><span class="ezm-arrow">→</span><code>' + esc( p.replace ) + '</code></div>';
+		} ).join( '' ) : '<p class="ezm-help">Nothing to replace automatically.</p>';
+	}
+
+	/* Intent ------------------------------------------------------------------ */
+
+	function chooseIntent( intent, keepOpen ) {
+		if ( state.intent !== intent ) {
+			if ( state.intent && ( state.intent === 'push' || state.intent === 'pull' ) && state.connected && state.connected.intent !== intent ) {
+				state.connected = null;
+				status( $( '#ezm-connect-status' ), '' );
+			}
+			state.intent = intent;
+			if ( intent === 'push' || intent === 'pull' ) {
+				if ( state.connected ) { fillSource( state.connected.source ); setStandard( state.connected.pairs ); } else { setStandard( [] ); }
+			} else if ( intent === 'import' ) {
+				setStandard( state.uploadPairs );
+			} else {
+				fillSource( E.local );
+				setStandard( [] );
+			}
+		}
+		$$( '.ezm-action' ).forEach( function ( b ) { b.classList.toggle( 'is-active', b.dataset.intent === intent ); } );
+		if ( ! keepOpen ) { setOpen( panel( 'action' ), false ); }
+		var next = intent === 'push' || intent === 'pull' ? ( state.connected ? 'database' : 'remote' ) : ( intent === 'import' ? 'file' : 'database' );
+		setOpen( panel( next ), true );
+		if ( next === 'remote' ) { setTimeout( function () { $( '#ezm-connection' ).focus(); }, 50 ); }
+		update();
+	}
+	$$( '.ezm-action' ).forEach( function ( b ) { b.addEventListener( 'click', function () { chooseIntent( b.dataset.intent ); } ); } );
+
+	function ready() {
+		if ( ! state.intent ) { return false; }
 		if ( state.intent === 'push' || state.intent === 'pull' ) { return !! state.connected; }
 		if ( state.intent === 'import' ) { return !! state.upload; }
 		return true;
 	}
 
-	function refresh() {
+	/* Summaries and visibility -------------------------------------------------------- */
+
+	function update() {
+		var intent = state.intent;
 		$$( '.ezm-when' ).forEach( function ( el ) {
-			el.hidden = el.dataset.intents.split( ' ' ).indexOf( state.intent ) === -1;
+			el.hidden = ! intent || el.dataset.intents.split( ' ' ).indexOf( intent ) === -1;
 		} );
-		var ready = isReady();
-		$$( '.ezm-needs-ready' ).forEach( function ( el ) { el.classList.toggle( 'is-disabled', ! ready ); } );
-		$( '#ezm-start' ).disabled = ! ready;
-		$( '#ezm-confirm' ).hidden = true;
-		$( '#ezm-start-wrap' ).hidden = false;
-		var labels = { push: 'Push', pull: 'Pull', 'export': 'Export', 'import': 'Import', find_replace: 'Find & Replace' };
-		$( '#ezm-start' ).textContent = labels[ state.intent ];
-	}
+		var ok = ready();
+		$$( '.ezm-needs-ready' ).forEach( function ( el ) {
+			if ( ! ok ) { el.hidden = true; } else if ( ! el.classList.contains( 'ezm-when' ) ) { el.hidden = false; }
+		} );
+		$( '#ezm-start' ).textContent = intent ? BUTTONS[ intent ] : '';
+		$( '#ezm-save-profile' ).hidden = ! intent || intent === 'import';
 
-	function onIntent() {
-		state.intent = $( 'input[name=intent]:checked' ).value;
-		if ( state.connected && state.connected.intent !== state.intent ) { state.connected = null; status( $( '#ezm-connect-status' ), '' ); }
-		if ( state.intent === 'export' || state.intent === 'find_replace' ) {
-			fillSource( R.local );
-			setPairs( [] );
-		} else if ( state.intent === 'import' ) {
-			setPairs( state.uploadPairs || [] );
-		} else if ( ! state.connected ) {
-			setPairs( [] );
-		}
-		refresh();
-	}
-	$$( 'input[name=intent]' ).forEach( function ( r ) { r.addEventListener( 'change', onIntent ); } );
+		var S = {};
+		S.action = intent ? LABELS[ intent ] : 'Choose an action';
+		S.remote = state.connected ? host( state.connected.remote.home_url ) : 'Not connected';
+		S.file = state.upload ? $( '#ezm-upload-status' ).dataset.name || state.upload : 'No file yet';
 
-	/* Connect ---------------------------------------------------------------- */
+		var prefix = state.source ? state.source.prefix : E.local.prefix;
+		var tables = radio( 'tables_mode' ) === 'pick' ? checkedValues( $( '#ezm-tables' ) ) : null;
+		S.tables = tables ? tables.length + ' of ' + $$( '#ezm-tables input' ).length + ' tables' : 'All tables with the prefix “' + prefix + '”';
+		$( '#ezm-tables' ).classList.toggle( 'is-disabled', ! tables );
+		S.backup = radio( 'backup' ) === 'yes' ? 'Back up the tables that will be replaced' : 'No backup';
+		$( '#ezm-backup-title' ).textContent = intent === 'find_replace' ? 'Back up the database before the find & replace' : 'Back up this site’s database before replacing it';
+		var types = radio( 'post_types_mode' ) === 'pick' ? checkedValues( $( '#ezm-post-types' ) ) : null;
+		S.post_types = types ? types.length + ' of ' + $$( '#ezm-post-types input' ).length + ': ' + types.join( ', ' ) : 'All post types';
+		$( '#ezm-post-types' ).classList.toggle( 'is-disabled', ! types );
+		var adv = $$( '[data-sub=advanced] .ezm-check' ).filter( function ( l ) { return ! l.hidden && $( 'input', l ).checked; } ).map( function ( l ) { return $( '[data-label]', l ).textContent; } );
+		S.advanced = adv.length ? adv.join( ' | ' ) : 'None';
+		var useStandard = $( '#ezm-auto-pairs' ).checked;
+		$( '#ezm-standard-count' ).textContent = '(' + ( useStandard ? state.standard.length : 0 ) + ')';
+		var custom = getPairs();
+		$( '#ezm-custom-count' ).textContent = custom.length ? '(' + custom.length + ')' : '';
+
+		var dbOn = ! ( intent === 'push' || intent === 'pull' ) || $( '#ezm-database' ).checked;
+		panel( 'database' ).classList.toggle( 'is-off', ! dbOn );
+		S.database = dbOn ? [ S.tables ].concat( custom.length || ( useStandard && state.standard.length ) ? [ ( ( useStandard ? state.standard.length : 0 ) + custom.length ) + ' replacements' ] : [] ).join( ' · ' ) : 'Not migrated';
+
+		[ 'uploads', 'themes', 'plugins', 'others' ].forEach( function ( root ) {
+			var on = $( '.ezm-files-toggle[data-root=' + root + ']' ).checked;
+			var p = panel( 'files-' + root );
+			p.classList.toggle( 'is-off', ! on );
+			var text = 'Not migrated';
+			if ( on ) {
+				if ( root === 'uploads' ) {
+					text = radio( 'uploads_mode' ) === 'remove' ? 'Compare & remove' : 'Compare & copy new or changed files';
+				} else if ( root === 'others' ) {
+					var parts = [];
+					if ( isOn( 'files_muplugins' ) ) { parts.push( 'Must-use plugins' ); }
+					if ( isOn( 'files_others' ) ) { parts.push( 'Other wp-content files' ); }
+					text = parts.join( ', ' ) || 'Nothing selected';
+				} else {
+					var total = $$( '#ezm-' + root + ' input' ).length;
+					var picked = checkedValues( $( '#ezm-' + root ) );
+					$( '#ezm-' + root ).classList.toggle( 'is-disabled', radio( root + '_mode' ) === 'all' );
+					text = radio( root + '_mode' ) === 'all' ? 'All (' + total + ')' : '(' + picked.length + ' of ' + total + ') ' + picked.join( ', ' );
+				}
+			}
+			S[ 'files-' + root ] = text;
+		} );
+
+		$$( '[data-summary]' ).forEach( function ( el ) {
+			var key = el.dataset.summary;
+			if ( key === 'standard' ) { el.innerHTML = useStandard ? pairsSummary( state.standard ) : 'Off'; return; }
+			if ( key === 'custom' ) { el.innerHTML = custom.length ? pairsSummary( custom ) : 'None'; return; }
+			el.textContent = S[ key ] != null ? S[ key ] : '';
+		} );
+		if ( ! $( '#ezm-confirm' ).hidden && ! state.confirming ) { $( '#ezm-confirm' ).hidden = true; $( '#ezm-buttons' ).hidden = false; }
+	}
+	$( '#ezm-form' ).addEventListener( 'change', update );
+	$$( '.ezm-files-toggle' ).forEach( function ( t ) {
+		t.addEventListener( 'change', function () { setOpen( panel( 'files-' + t.dataset.root ), t.checked ); } );
+	} );
+
+	/* Connect ------------------------------------------------------------------ */
 
 	function connect() {
 		var el = $( '#ezm-connect-status' );
 		var text = $( '#ezm-connection' ).value.trim();
-		if ( ! text ) { status( el, 'Paste the connection info first.', 'error' ); return; }
+		if ( ! text ) { status( el, 'Paste the connection info first.', 'error' ); return Promise.resolve(); }
 		status( el, 'Connecting…', 'busy' );
 		state.connected = null;
-		refresh();
-		post( 'connect', { connection: text, intent: state.intent } ).then( function ( data ) {
+		update();
+		return post( 'connect', { connection: text, intent: state.intent } ).then( function ( data ) {
 			var r = data.remote;
-			var needed = state.intent === 'push' ? r.allow_push : r.allow_pull;
-			if ( ! needed ) {
-				status( el, 'Connected to ' + r.home_url + ', but it does not allow ' + state.intent + '. Turn on “Allow ' + state.intent + '” in its EZ Migrate settings.', 'error' );
+			if ( ! ( state.intent === 'push' ? r.allow_push : r.allow_pull ) ) {
+				status( el, 'Connected to ' + host( r.home_url ) + ', but it does not allow ' + state.intent + '. Turn on “' + ( state.intent === 'push' ? 'Push' : 'Pull' ) + '” in its EZ Migrate settings.', 'error' );
 				return;
 			}
-			if ( r.multisite ) {
-				status( el, 'The remote site is a multisite network, which is not supported yet.', 'error' );
-				return;
-			}
+			if ( r.multisite ) { status( el, 'The remote site is a multisite network, which is not supported yet.', 'error' ); return; }
 			data.intent = state.intent;
 			state.connected = data;
-			status( el, '✓ Connected to ' + r.home_url + ' (WordPress ' + r.wp_version + ')', 'ok' );
+			status( el, '✓ Connected to ' + host( r.home_url ) + ' — WordPress ' + r.wp_version, 'ok' );
+			setStandard( data.pairs );
 			fillSource( data.source );
-			setPairs( data.pairs );
-			refresh();
-		} ).catch( function ( e ) { status( el, e.message, 'error' ); } );
+			setOpen( panel( 'remote' ), false );
+			setOpen( panel( 'database' ), true );
+			update();
+			if ( state.autoStart ) { state.autoStart = false; submit(); }
+		} ).catch( function ( e ) { status( el, e.message, 'error' ); state.autoStart = false; } );
 	}
 	$( '#ezm-connect' ).addEventListener( 'click', connect );
 	$( '#ezm-connection' ).addEventListener( 'paste', function () { setTimeout( connect, 50 ); } );
 
-	/* Upload ---------------------------------------------------------------- */
+	/* Upload ------------------------------------------------------------------ */
 
 	$( '#ezm-import-file' ).addEventListener( 'change', function () {
 		var file = this.files[ 0 ];
 		var el = $( '#ezm-upload-status' );
 		state.upload = null;
-		refresh();
+		update();
 		if ( ! file ) { return; }
 		if ( ! /\.sql(\.gz)?$/i.test( file.name ) ) { status( el, 'Choose a .sql or .sql.gz file.', 'error' ); return; }
-		var chunk = R.uploadMax > 0 ? Math.min( R.uploadMax - 65536, 1048576 ) : 1048576;
+		var chunk = E.uploadMax > 131072 ? Math.min( E.uploadMax - 65536, 1048576 ) : 65536;
 		var offset = 0, upload = '';
 		function next() {
-			var piece = file.slice( offset, offset + chunk );
 			var last = offset + chunk >= file.size;
 			status( el, 'Uploading… ' + Math.floor( 100 * offset / Math.max( 1, file.size ) ) + '%', 'busy' );
-			return post( 'upload', { filename: file.name, upload: upload, last: last ? 1 : '' }, piece ).then( function ( data ) {
+			return post( 'upload', { filename: file.name, upload: upload, last: last ? 1 : '' }, file.slice( offset, offset + chunk ) ).then( function ( data ) {
 				upload = data.upload;
 				offset += chunk;
 				if ( ! last ) { return next(); }
 				state.upload = upload;
 				state.uploadPairs = data.pairs || [];
-				status( el, '✓ ' + file.name + ' (' + size( file.size ) + ')' + ( data.header && data.header.home_url ? ' — exported from ' + data.header.home_url : '' ), 'ok' );
-				setPairs( state.uploadPairs );
-				refresh();
+				el.dataset.name = file.name + ' (' + size( file.size ) + ')';
+				status( el, '✓ ' + el.dataset.name + ( data.header && data.header.home_url ? ' — exported from ' + data.header.home_url : '' ), 'ok' );
+				setStandard( state.uploadPairs );
+				setOpen( panel( 'file' ), false );
+				setOpen( panel( 'database' ), true );
+				update();
 			} );
 		}
 		next().catch( function ( e ) { status( el, e.message, 'error' ); } );
 	} );
 
-	/* Start ----------------------------------------------------------------- */
+	/* Config ------------------------------------------------------------------ */
 
-	function checked( name ) { var el = $( '[name=' + name + ']' ); return !! ( el && el.checked ); }
-	function picked( root ) {
-		var mode = $( 'input[name=files_' + root + ']:checked' ).value;
-		if ( mode === 'all' ) { return true; }
-		if ( mode === 'pick' ) { return $$( '#ezm-' + root + ' option:checked' ).map( function ( o ) { return o.value; } ); }
-		return false;
+	function filesPick( root ) {
+		if ( ! $( '.ezm-files-toggle[data-root=' + root + ']' ).checked ) { return false; }
+		if ( radio( root + '_mode' ) === 'all' ) { return true; }
+		var list = checkedValues( $( '#ezm-' + root ) );
+		return list.length ? list : false;
 	}
 
 	function buildConfig() {
 		var intent = state.intent;
 		var config = {
 			intent: intent,
+			auto_pairs: $( '#ezm-auto-pairs' ).checked,
 			pairs: getPairs(),
 			options: {
-				exclude_transients: checked( 'exclude_transients' ),
-				exclude_revisions: checked( 'exclude_revisions' ),
-				exclude_spam: checked( 'exclude_spam' ),
-				skip_guid: ! checked( 'replace_guids' ),
-				keep_active_plugins: checked( 'keep_active_plugins' ),
-				keep_blog_public: checked( 'keep_blog_public' )
+				exclude_transients: isOn( 'exclude_transients' ),
+				exclude_revisions: isOn( 'exclude_revisions' ),
+				exclude_spam: isOn( 'exclude_spam' ),
+				skip_guid: ! isOn( 'replace_guids' ),
+				keep_active_plugins: isOn( 'keep_active_plugins' ),
+				keep_blog_public: isOn( 'keep_blog_public' ),
+				post_types: radio( 'post_types_mode' ) === 'pick' ? checkedValues( $( '#ezm-post-types' ) ) : null
 			},
-			backup: ( intent === 'pull' || intent === 'import' || intent === 'find_replace' ) && checked( 'backup' ),
-			gzip: checked( 'gzip' )
+			backup: ( intent === 'pull' || intent === 'import' || intent === 'find_replace' ) && radio( 'backup' ) === 'yes',
+			gzip: isOn( 'gzip' )
 		};
-		if ( $( 'input[name=tables_mode]:checked' ).value === 'pick' ) {
-			config.tables = $$( '#ezm-tables option:checked' ).map( function ( o ) { return o.value; } );
-		}
+		if ( intent === 'backup' ) { config.pairs = []; config.auto_pairs = false; config.options.exclude_transients = false; }
+		if ( radio( 'tables_mode' ) === 'pick' ) { config.tables = checkedValues( $( '#ezm-tables' ) ); }
 		if ( intent === 'push' || intent === 'pull' ) {
 			config.connection = $( '#ezm-connection' ).value.trim();
 			config.database = $( '#ezm-database' ).checked;
+			var othersOn = $( '.ezm-files-toggle[data-root=others]' ).checked;
 			config.files = {
-				uploads: checked( 'files_uploads' ),
-				themes: picked( 'themes' ),
-				plugins: picked( 'plugins' ),
-				muplugins: checked( 'files_muplugins' ),
-				others: checked( 'files_others' )
+				uploads: $( '.ezm-files-toggle[data-root=uploads]' ).checked,
+				themes: filesPick( 'themes' ),
+				plugins: filesPick( 'plugins' ),
+				muplugins: othersOn && isOn( 'files_muplugins' ),
+				others: othersOn && isOn( 'files_others' )
 			};
-			config.delete_extra = checked( 'delete_extra' );
+			config.delete_extra = config.files.uploads && radio( 'uploads_mode' ) === 'remove';
 		}
 		if ( intent === 'import' ) { config.import_file = state.upload; }
 		return config;
 	}
 
+	function applyConfig( c ) {
+		var o = c.options || {};
+		setOn( 'exclude_transients', o.exclude_transients !== false );
+		setOn( 'exclude_revisions', o.exclude_revisions );
+		setOn( 'exclude_spam', o.exclude_spam );
+		setOn( 'replace_guids', o.skip_guid === false );
+		setOn( 'keep_active_plugins', o.keep_active_plugins );
+		setOn( 'keep_blog_public', o.keep_blog_public );
+		setOn( 'gzip', c.gzip !== false );
+		setRadio( 'backup', c.backup ? 'yes' : 'none' );
+		$( '#ezm-auto-pairs' ).checked = c.auto_pairs !== false;
+		setPairs( c.pairs || [] );
+		setRadio( 'tables_mode', c.tables && c.tables.length ? 'pick' : 'prefix' );
+		if ( c.tables && c.tables.length ) { $$( '#ezm-tables input' ).forEach( function ( i ) { i.checked = c.tables.indexOf( i.value ) !== -1; } ); }
+		setRadio( 'post_types_mode', o.post_types ? 'pick' : 'all' );
+		if ( o.post_types ) { $$( '#ezm-post-types input' ).forEach( function ( i ) { i.checked = o.post_types.indexOf( i.value ) !== -1; } ); }
+		if ( c.intent === 'push' || c.intent === 'pull' ) {
+			var f = c.files || {};
+			$( '#ezm-database' ).checked = c.database !== false;
+			$( '.ezm-files-toggle[data-root=uploads]' ).checked = !! f.uploads;
+			setRadio( 'uploads_mode', c.delete_extra ? 'remove' : 'compare' );
+			[ 'themes', 'plugins' ].forEach( function ( root ) {
+				$( '.ezm-files-toggle[data-root=' + root + ']' ).checked = !! f[ root ];
+				setRadio( root + '_mode', f[ root ] === true ? 'all' : 'pick' );
+				if ( Array.isArray( f[ root ] ) ) { $$( '#ezm-' + root + ' input' ).forEach( function ( i ) { i.checked = f[ root ].indexOf( i.value ) !== -1; } ); }
+			} );
+			$( '.ezm-files-toggle[data-root=others]' ).checked = !! ( f.muplugins || f.others );
+			setOn( 'files_muplugins', f.muplugins );
+			setOn( 'files_others', f.others );
+		}
+	}
+
+	function resetForm() {
+		state.intent = null; state.connected = null; state.upload = null; state.profileId = ''; state.profileName = ''; state.pending = null;
+		$( '#ezm-form' ).reset();
+		$( '#ezm-connection' ).value = '';
+		status( $( '#ezm-connect-status' ), '' );
+		status( $( '#ezm-upload-status' ), '' );
+		setPairs( [] );
+		setStandard( [] );
+		$( '#ezm-editing' ).hidden = true;
+		$$( '.ezm-panel' ).forEach( function ( p ) { setOpen( p, false ); } );
+		setOpen( panel( 'action' ), true );
+		$$( '.ezm-action' ).forEach( function ( b ) { b.classList.remove( 'is-active' ); } );
+		$( '#ezm-progress' ).hidden = true;
+		$( '#ezm-form' ).hidden = false;
+		hideBoxes();
+		update();
+	}
+
+	function loadProfile( p, run ) {
+		resetForm();
+		state.profileId = p.id;
+		state.profileName = p.name;
+		$( '#ezm-editing' ).hidden = false;
+		$( '#ezm-editing' ).innerHTML = 'Profile: <strong>' + esc( p.name ) + '</strong> <button type="button" class="ezm-link" id="ezm-unload">Start from scratch</button>';
+		$( '#ezm-unload' ).addEventListener( 'click', resetForm );
+		showTab( 'migrate' );
+		var c = p.config;
+		if ( c.intent === 'push' || c.intent === 'pull' ) {
+			state.pending = c;
+			state.autoStart = !! run;
+			chooseIntent( c.intent, false );
+			$( '#ezm-connection' ).value = c.connection || '';
+			connect();
+		} else {
+			chooseIntent( c.intent, false );
+			applyConfig( c );
+			update();
+			if ( run ) { submit(); }
+		}
+	}
+
+	/* Start ------------------------------------------------------------------ */
+
+	function hideBoxes() {
+		state.confirming = false;
+		$( '#ezm-confirm' ).hidden = true;
+		$( '#ezm-save-box' ).hidden = true;
+		$( '#ezm-buttons' ).hidden = false;
+	}
+
 	function warning( config ) {
+		var what = config.database === false ? 'files' : 'database' + ( config.files && ( config.files.uploads || config.files.themes || config.files.plugins ) ? ' and files' : '' );
 		switch ( config.intent ) {
-			case 'push': return 'This will overwrite ' + ( config.database ? 'the database' : 'files' ) + ' of ' + state.connected.remote.home_url + '. There is no undo on the remote site.';
-			case 'pull': return 'This will overwrite ' + ( config.database ? 'the database' : 'files' ) + ' of THIS site (' + R.local.home_url + ') with ' + state.connected.remote.home_url + '.' + ( config.database ? ' You may need to log in again afterwards.' : '' );
+			case 'push': return 'This will overwrite the ' + what + ' of ' + state.connected.remote.home_url + '. There is no undo on the remote site.';
+			case 'pull': return 'This will overwrite the ' + what + ' of THIS site (' + E.local.home_url + ') with ' + state.connected.remote.home_url + '.' + ( config.database !== false ? ' You may need to log in again afterwards.' : '' );
 			case 'import': return 'This will replace the tables of THIS site with the content of the file.';
 			case 'find_replace': return 'This will change values in the database of THIS site.';
 		}
 		return '';
 	}
 
-	$( '#ezm-form' ).addEventListener( 'submit', function ( e ) {
-		e.preventDefault();
-		if ( ! isReady() ) { return; }
-		var config = buildConfig();
-		var nothing = config.intent !== 'export' && config.database === false && config.files &&
-			! config.files.uploads && ! config.files.themes && ! config.files.plugins && ! config.files.muplugins && ! config.files.others;
-		if ( nothing ) { alertInline( 'Choose something to migrate.' ); return; }
-		if ( config.intent === 'find_replace' && ! config.pairs.length ) { alertInline( 'Add at least one value to find.' ); return; }
-		var text = warning( config );
-		if ( ! text ) { start( config ); return; }
-		$( '#ezm-confirm-text' ).textContent = text;
-		$( '#ezm-confirm' ).hidden = false;
-		$( '#ezm-start-wrap' ).hidden = true;
-		$( '#ezm-confirm-yes' ).onclick = function () { start( config ); };
-	} );
-	$( '#ezm-confirm-no' ).addEventListener( 'click', refresh );
-
-	function alertInline( text ) {
+	function inlineError( text ) {
+		state.confirming = true;
 		$( '#ezm-confirm-text' ).textContent = text;
 		$( '#ezm-confirm' ).hidden = false;
 		$( '#ezm-confirm-yes' ).hidden = true;
-		setTimeout( function () { $( '#ezm-confirm' ).hidden = true; $( '#ezm-confirm-yes' ).hidden = false; }, 4000 );
+		setTimeout( function () { hideBoxes(); $( '#ezm-confirm-yes' ).hidden = false; }, 4000 );
 	}
 
-	/* Progress -------------------------------------------------------------- */
+	function submit() {
+		if ( ! ready() ) { return; }
+		var config = buildConfig();
+		if ( config.files && config.database === false && ! config.files.uploads && ! config.files.themes && ! config.files.plugins && ! config.files.muplugins && ! config.files.others ) {
+			inlineError( 'Choose something to migrate.' ); return;
+		}
+		if ( config.intent === 'find_replace' && ! config.pairs.length ) { inlineError( 'Add at least one custom find & replace.' ); return; }
+		var text = warning( config );
+		if ( ! text ) { start( config ); return; }
+		state.confirming = true;
+		$( '#ezm-confirm-text' ).textContent = text;
+		$( '#ezm-confirm' ).hidden = false;
+		$( '#ezm-buttons' ).hidden = true;
+		$( '#ezm-confirm-yes' ).onclick = function () { start( config ); };
+		$( '#ezm-confirm' ).scrollIntoView( { block: 'nearest' } );
+	}
+	$( '#ezm-form' ).addEventListener( 'submit', function ( e ) { e.preventDefault(); submit(); } );
+	$( '#ezm-confirm-no' ).addEventListener( 'click', hideBoxes );
 
-	var stageNames = { prepare: 'Preparing', backup: 'Backing up', tables: 'Migrating tables', import_file: 'Importing', replace: 'Find & replace', files: 'Transferring files', finalize: 'Finishing', done: 'Done' };
+	/* Profiles ------------------------------------------------------------------ */
+
+	$( '#ezm-save-profile' ).addEventListener( 'click', function () {
+		$( '#ezm-save-box' ).hidden = false;
+		$( '#ezm-buttons' ).hidden = true;
+		state.confirming = true;
+		$( '#ezm-profile-name' ).value = state.profileName || '';
+		$( '#ezm-save-as' ).hidden = ! state.profileId;
+		status( $( '#ezm-save-status' ), '' );
+		$( '#ezm-profile-name' ).focus();
+	} );
+	$( '#ezm-save-no' ).addEventListener( 'click', hideBoxes );
+	function saveProfile( asNew ) {
+		var name = $( '#ezm-profile-name' ).value.trim();
+		var el = $( '#ezm-save-status' );
+		if ( ! name ) { status( el, 'Give it a name.', 'error' ); return; }
+		status( el, 'Saving…', 'busy' );
+		post( 'save_profile', { name: name, id: asNew ? '' : state.profileId, config: JSON.stringify( buildConfig() ) } ).then( function ( d ) {
+			E.profiles = d.profiles;
+			state.profileId = d.profile.id;
+			state.profileName = d.profile.name;
+			$( '#ezm-editing' ).hidden = false;
+			$( '#ezm-editing' ).innerHTML = 'Profile: <strong>' + esc( d.profile.name ) + '</strong> — saved ✓';
+			hideBoxes();
+		} ).catch( function ( e ) { status( el, e.message, 'error' ); } );
+	}
+	$( '#ezm-save-yes' ).addEventListener( 'click', function () { saveProfile( false ); } );
+	$( '#ezm-save-as' ).addEventListener( 'click', function () { saveProfile( true ); } );
+	$( '#ezm-profile-name' ).addEventListener( 'keydown', function ( e ) { if ( e.key === 'Enter' ) { e.preventDefault(); saveProfile( false ); } } );
+
+	function renderProfiles() {
+		var box = $( '#ezm-profile-list' );
+		var list = E.profiles || [];
+		if ( ! list.length ) {
+			box.innerHTML = '<div class="ezm-empty"><strong>No saved profiles yet.</strong><br>Set up a migration, then click “Save profile” to run it again in one click.</div>';
+			return;
+		}
+		box.innerHTML = '<div class="ezm-profiles">' + list.map( function ( p ) {
+			var c = p.config;
+			var where = c.connection ? host( c.connection.split( /\s+/ )[ 0 ] ) : 'This site';
+			return '<div class="ezm-profile" data-id="' + esc( p.id ) + '">' +
+				'<div class="ezm-profile-main"><span class="ezm-badge ezm-badge-' + esc( c.intent ) + '">' + esc( BUTTONS[ c.intent ] || c.intent ) + '</span>' +
+				'<div><div class="ezm-profile-name">' + esc( p.name ) + '</div><div class="ezm-help">' + esc( where ) + ' · ' + ( p.last_run ? 'last run ' + new Date( p.last_run * 1000 ).toLocaleString() : 'never run' ) + '</div></div></div>' +
+				'<div class="ezm-profile-actions"><button type="button" class="ezm-btn ezm-btn-primary" data-act="run">Run</button>' +
+				'<button type="button" class="ezm-btn ezm-btn-outline" data-act="edit">Edit</button>' +
+				'<button type="button" class="ezm-link ezm-danger" data-act="delete">Delete</button></div></div>';
+		} ).join( '' ) + '</div>';
+		$$( '.ezm-profile', box ).forEach( function ( row ) {
+			var p = list.filter( function ( x ) { return x.id === row.dataset.id; } )[ 0 ];
+			$( '[data-act=run]', row ).addEventListener( 'click', function () { loadProfile( p, true ); } );
+			$( '[data-act=edit]', row ).addEventListener( 'click', function () { loadProfile( p, false ); } );
+			$( '[data-act=delete]', row ).addEventListener( 'click', function () {
+				var btn = this;
+				twoClick( btn, 'Click again to delete', function () {
+					post( 'delete_profile', { id: p.id } ).then( function ( d ) { E.profiles = d.profiles; renderProfiles(); } );
+				} );
+			} );
+		} );
+	}
+
+	/* Progress ------------------------------------------------------------------ */
+
+	var STAGE_NAMES = { prepare: 'Prepare destination', backup: 'Back up', tables: 'Tables', import_file: 'Import file', replace: 'Find & replace', finalize: 'Finish', uploads: 'Media files', themes: 'Theme files', plugins: 'Plugin files', muplugins: 'Must-use plugins', others: 'Other files' };
 
 	function showProgress( p ) {
 		$( '#ezm-progress' ).hidden = false;
 		$( '#ezm-form' ).hidden = true;
-		var title = p.status === 'done' ? '✓ Done' : p.status === 'error' ? 'Failed' : p.status === 'cancelled' ? 'Cancelled' : ( stageNames[ p.stage ] || p.stage ) + '… ' + p.percent + '%';
+		var running = p.status === 'running';
+		var title = {
+			done: '✓ ' + LABELS[ p.intent ] + ' complete',
+			error: LABELS[ p.intent ] + ' failed',
+			cancelled: LABELS[ p.intent ] + ' cancelled'
+		}[ p.status ] || ( state.paused ? 'Paused' : LABELS[ p.intent ] + ' in progress…' );
 		$( '#ezm-progress-title' ).textContent = title;
+		$( '#ezm-progress-sub' ).textContent = ( p.remote ? ( p.intent === 'push' ? 'To ' : 'From ' ) + host( p.remote ) + ' · ' : '' ) + duration( p.duration || 0 );
+		$( '#ezm-progress-pct' ).textContent = p.percent + '%';
 		$( '#ezm-bar-fill' ).style.width = p.percent + '%';
-		$( '#ezm-bar-fill' ).className = 'is-' + p.status;
-		status( $( '#ezm-progress-detail' ), p.error || p.detail || '', p.error ? 'error' : '' );
+		$( '#ezm-bar-fill' ).className = 'is-' + ( state.paused && running ? 'paused' : p.status );
+
+		$( '#ezm-stages' ).innerHTML = ( p.stages || [] ).map( function ( s ) {
+			var pct = s.total ? Math.min( 100, Math.floor( 100 * s.done / s.total ) ) : ( s.status === 'done' ? 100 : 0 );
+			var nums = s.unit === 'bytes' ? ( s.total ? size( Math.min( s.done, s.total ) ) + ' / ' + size( s.total ) : '' ) : ( s.unit === 'tables' && s.total ? s.done + ' / ' + s.total + ' tables' : '' );
+			if ( s.files !== null && s.files !== undefined && s.total ) { nums = s.files + ' file' + ( s.files === 1 ? '' : 's' ) + ' · ' + nums; }
+			if ( s.files === 0 && s.status === 'done' ) { nums = 'Already up to date'; }
+			if ( s.note === 'nothing' ) { nums = 'Nothing to replace'; }
+			var icon = s.status === 'done' ? '✓' : s.status === 'running' ? '<span class="ezm-spin"></span>' : s.status === 'error' ? '!' : '';
+			return '<div class="ezm-stage is-' + s.status + '"><span class="ezm-stage-icon">' + icon + '</span><span class="ezm-stage-name">' + esc( STAGE_NAMES[ s.label ] || s.label ) + '</span>' +
+				'<span class="ezm-stage-bar"><span style="width:' + pct + '%"></span></span><span class="ezm-stage-nums">' + esc( nums ) + '</span></div>';
+		} ).join( '' );
+
+		status( $( '#ezm-progress-detail' ), p.error || ( running ? p.detail : '' ) || '', p.error ? 'error' : '' );
 		$( '#ezm-log' ).textContent = ( p.log || [] ).map( function ( l ) { return new Date( l[ 0 ] * 1000 ).toLocaleTimeString() + '  ' + l[ 1 ]; } ).join( '\n' );
-		var finished = p.status !== 'running';
-		$( '#ezm-cancel' ).hidden = finished;
-		$( '#ezm-new' ).hidden = ! finished;
+
+		$( '#ezm-pause' ).hidden = ! running;
+		$( '#ezm-cancel' ).hidden = ! running;
+		$( '#ezm-new' ).hidden = running;
+		$( '#ezm-pause' ).textContent = state.paused ? 'Resume' : 'Pause';
+
 		var html = '';
+		if ( p.status === 'done' ) {
+			var st = p.stats || {};
+			var parts = [];
+			if ( st.tables ) { parts.push( st.tables + ' tables (' + ( st.rows || 0 ).toLocaleString() + ' rows)' ); }
+			if ( st.files_copied ) { parts.push( st.files_copied + ' files copied (' + size( st.bytes_files ) + ')' ); }
+			if ( st.files_deleted ) { parts.push( st.files_deleted + ' files removed' ); }
+			if ( parts.length ) { html += '<p class="ezm-summary">' + esc( parts.join( ' · ' ) ) + ' in ' + duration( p.duration || 0 ) + '.</p>'; }
+		}
 		if ( p.result && p.result.export_file ) {
-			html += '<p><a class="button button-primary" href="' + R.download + '&type=exports&name=' + encodeURIComponent( p.result.export_file ) + '">Download ' + esc( p.result.export_file ) + '</a></p>';
+			html += '<p><a class="ezm-btn ezm-btn-primary" href="' + E.download + '&type=exports&name=' + encodeURIComponent( p.result.export_file ) + '">Download ' + esc( p.result.export_file ) + '</a></p>';
 		}
 		if ( p.result && p.result.backup_file ) {
-			html += '<p>Backup: <a href="' + R.download + '&type=backups&name=' + encodeURIComponent( p.result.backup_file ) + '">' + esc( p.result.backup_file ) + '</a></p>';
+			html += '<p>Backup: <a href="' + E.download + '&type=backups&name=' + encodeURIComponent( p.result.backup_file ) + '">' + esc( p.result.backup_file ) + '</a></p>';
 		}
 		if ( p.status === 'done' && ( p.intent === 'pull' || p.intent === 'import' || p.intent === 'find_replace' ) ) {
-			html += '<p>This site’s database was replaced. If you are logged out, log in with the credentials of the source site.</p>';
+			html += '<p class="ezm-help">This site’s database was replaced. If you get logged out, log in with the accounts of the source site.</p>';
 		}
 		$( '#ezm-result' ).innerHTML = html;
 	}
 
 	function start( config ) {
+		hideBoxes();
 		state.cancelled = false;
-		$( '#ezm-confirm' ).hidden = true;
-		showProgress( { status: 'running', stage: 'prepare', percent: 0, log: [] } );
+		state.paused = false;
+		if ( state.profileId ) { config.profile = state.profileId; }
+		showProgress( { status: 'running', intent: config.intent, percent: 0, stages: [], log: [] } );
 		post( 'start', { config: JSON.stringify( config ) } ).then( function ( p ) {
 			state.migration = p.id;
 			showProgress( p );
 			loop();
 		} ).catch( function ( e ) {
-			showProgress( { status: 'error', error: e.message, percent: 0, log: [] } );
+			showProgress( { status: 'error', intent: config.intent, error: e.message, percent: 0, stages: [], log: [] } );
 		} );
 	}
 
 	var failures = 0;
 	function loop() {
-		if ( state.cancelled ) { return; }
+		if ( state.cancelled || state.paused ) { return; }
 		post( 'step', { id: state.migration } ).then( function ( p ) {
 			failures = 0;
 			showProgress( p );
+			if ( p.status === 'done' && p.intent !== 'import' ) { refreshProfiles(); }
 			if ( p.status === 'running' ) { setTimeout( loop, p.busy ? 1500 : 50 ); }
 		} ).catch( function ( e ) {
-			// After a pull the session may be gone; also tolerate brief network errors.
 			failures++;
 			if ( failures < 4 ) {
 				status( $( '#ezm-progress-detail' ), 'Retrying… (' + e.message + ')', 'busy' );
 				setTimeout( loop, 2000 * failures );
 				return;
 			}
-			showProgress( { status: 'error', error: e.message, percent: 0, log: [] } );
+			status( $( '#ezm-progress-detail' ), e.message, 'error' );
 		} );
 	}
+	function refreshProfiles() {
+		if ( ! state.profileId ) { return; }
+		( E.profiles || [] ).forEach( function ( p ) { if ( p.id === state.profileId ) { p.last_run = Math.floor( Date.now() / 1000 ); } } );
+	}
 
+	$( '#ezm-pause' ).addEventListener( 'click', function () {
+		state.paused = ! state.paused;
+		this.textContent = state.paused ? 'Resume' : 'Pause';
+		$( '#ezm-progress-title' ).textContent = state.paused ? 'Paused' : 'Resuming…';
+		$( '#ezm-bar-fill' ).className = state.paused ? 'is-paused' : 'is-running';
+		if ( ! state.paused ) { loop(); }
+	} );
 	$( '#ezm-cancel' ).addEventListener( 'click', function () {
-		state.cancelled = true;
-		post( 'cancel', { id: state.migration } ).then( showProgress ).catch( function ( e ) { status( $( '#ezm-progress-detail' ), e.message, 'error' ); } );
+		var btn = this;
+		twoClick( btn, 'Click again to cancel', function () {
+			state.cancelled = true;
+			post( 'cancel', { id: state.migration } ).then( showProgress ).catch( function ( e ) { status( $( '#ezm-progress-detail' ), e.message, 'error' ); } );
+		} );
 	} );
 	$( '#ezm-new' ).addEventListener( 'click', function () {
 		$( '#ezm-progress' ).hidden = true;
 		$( '#ezm-form' ).hidden = false;
-		refresh();
+		update();
 	} );
 
-	/* Settings -------------------------------------------------------------- */
+	/* Settings ------------------------------------------------------------------ */
 
-	$( '#ezm-save-settings' ).addEventListener( 'click', function () {
-		var el = $( '#ezm-settings-status' );
-		status( el, 'Saving…', 'busy' );
-		post( 'save_settings', {
-			allow_pull: $( '#ezm-allow-pull' ).checked ? 1 : '',
-			allow_push: $( '#ezm-allow-push' ).checked ? 1 : '',
-			verify_ssl: $( '#ezm-verify-ssl' ).checked ? 1 : ''
-		} ).then( function () { status( el, '✓ Saved', 'ok' ); } ).catch( function ( e ) { status( el, e.message, 'error' ); } );
+	[ '#ezm-allow-pull', '#ezm-allow-push', '#ezm-verify-ssl' ].forEach( function ( id ) {
+		$( id ).addEventListener( 'change', function () {
+			var el = $( '#ezm-settings-status' );
+			status( el, 'Saving…', 'busy' );
+			post( 'save_settings', {
+				allow_pull: $( '#ezm-allow-pull' ).checked ? 1 : '',
+				allow_push: $( '#ezm-allow-push' ).checked ? 1 : '',
+				verify_ssl: $( '#ezm-verify-ssl' ).checked ? 1 : ''
+			} ).then( function () { status( el, '✓ Saved', 'ok' ); } ).catch( function ( e ) { status( el, e.message, 'error' ); } );
+		} );
 	} );
 	$( '#ezm-copy' ).addEventListener( 'click', function () {
 		var t = $( '#ezm-own-connection' );
@@ -388,35 +706,56 @@
 	} );
 	$( '#ezm-regenerate' ).addEventListener( 'click', function () {
 		var btn = this;
-		if ( btn.dataset.armed !== '1' ) { btn.dataset.armed = '1'; btn.textContent = 'Click again: sites using the old key will be disconnected'; return; }
-		btn.dataset.armed = '';
-		post( 'regenerate_key', {} ).then( function ( d ) { $( '#ezm-own-connection' ).value = d.connection; btn.textContent = '✓ New key generated'; } );
+		twoClick( btn, 'Click again: sites using the old key will be disconnected', function () {
+			post( 'regenerate_key', {} ).then( function ( d ) { $( '#ezm-own-connection' ).value = d.connection; btn.textContent = '✓ New key generated'; } );
+		} );
 	} );
 
-	/* Files tab ------------------------------------------------------------- */
+	/* Backups ------------------------------------------------------------------ */
 
 	function loadFiles() {
 		var box = $( '#ezm-file-list' );
-		box.textContent = 'Loading…';
+		box.innerHTML = '<p class="ezm-help">Loading…</p>';
 		post( 'list_files', {} ).then( renderFiles ).catch( function ( e ) { box.textContent = e.message; } );
 	}
 	function renderFiles( data ) {
 		var box = $( '#ezm-file-list' );
 		var rows = [];
-		[ 'exports', 'backups' ].forEach( function ( type ) {
+		[ 'backups', 'exports' ].forEach( function ( type ) {
 			data[ type ].forEach( function ( f ) {
-				rows.push( '<tr><td>' + ( type === 'exports' ? 'Export' : 'Backup' ) + '</td><td><a href="' + R.download + '&type=' + type + '&name=' + encodeURIComponent( f.name ) + '">' + esc( f.name ) + '</a></td><td>' + size( f.size ) + '</td><td>' + new Date( f.mtime * 1000 ).toLocaleString() + '</td><td><button type="button" class="button-link ezm-del" data-type="' + type + '" data-name="' + esc( f.name ) + '">Delete</button></td></tr>' );
+				rows.push( '<tr><td><span class="ezm-badge ezm-badge-' + ( type === 'backups' ? 'backup' : 'export' ) + '">' + ( type === 'backups' ? 'Backup' : 'Export' ) + '</span></td>' +
+					'<td><code>' + esc( f.name ) + '</code></td><td>' + size( f.size ) + '</td><td>' + new Date( f.mtime * 1000 ).toLocaleString() + '</td>' +
+					'<td class="ezm-file-actions"><a class="ezm-link" href="' + E.download + '&type=' + type + '&name=' + encodeURIComponent( f.name ) + '">Download</a>' +
+					( type === 'backups' ? '<button type="button" class="ezm-link" data-restore="' + esc( f.name ) + '">Restore</button>' : '' ) +
+					'<button type="button" class="ezm-link ezm-danger" data-type="' + type + '" data-del="' + esc( f.name ) + '">Delete</button></td></tr>' );
 			} );
 		} );
-		box.innerHTML = rows.length ? '<table class="widefat striped"><thead><tr><th>Type</th><th>File</th><th>Size</th><th>Date</th><th></th></tr></thead><tbody>' + rows.join( '' ) + '</tbody></table>' : '<p>No files yet.</p>';
-		$$( '.ezm-del', box ).forEach( function ( b ) {
+		box.innerHTML = rows.length ? '<table class="ezm-table"><thead><tr><th>Type</th><th>File</th><th>Size</th><th>Date</th><th></th></tr></thead><tbody>' + rows.join( '' ) + '</tbody></table>' : '<div class="ezm-empty"><strong>No backups yet.</strong><br>Use the “Back up database” action, or tick “Back up” before a pull or an import.</div>';
+		$$( '[data-del]', box ).forEach( function ( b ) {
 			b.addEventListener( 'click', function () {
-				if ( b.dataset.armed !== '1' ) { b.dataset.armed = '1'; b.textContent = 'Confirm delete'; return; }
-				post( 'delete_file', { type: b.dataset.type, name: b.dataset.name } ).then( renderFiles );
+				twoClick( b, 'Confirm delete', function () { post( 'delete_file', { type: b.dataset.type, name: b.dataset.del } ).then( renderFiles ); } );
+			} );
+		} );
+		$$( '[data-restore]', box ).forEach( function ( b ) {
+			b.addEventListener( 'click', function () {
+				twoClick( b, 'Click again: this replaces the current database', function () {
+					showTab( 'migrate' );
+					state.cancelled = false;
+					state.paused = false;
+					showProgress( { status: 'running', intent: 'import', percent: 0, stages: [], log: [] } );
+					post( 'restore', { name: b.dataset.restore } ).then( function ( p ) { state.migration = p.id; showProgress( p ); loop(); } )
+						.catch( function ( e ) { showProgress( { status: 'error', intent: 'import', error: e.message, percent: 0, stages: [], log: [] } ); } );
+				} );
 			} );
 		} );
 	}
 
 	/* Init ------------------------------------------------------------------ */
-	onIntent();
+
+	setPairs( [] );
+	setStandard( [] );
+	setOpen( panel( 'action' ), true );
+	update();
+	var initial = ( location.hash || '' ).slice( 1 );
+	showTab( [ 'profiles', 'migrate', 'backups', 'settings', 'help' ].indexOf( initial ) !== -1 ? initial : ( ( E.profiles || [] ).length ? 'profiles' : 'migrate' ) );
 }() );

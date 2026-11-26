@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Migration {
 
-	const INTENTS = array( 'push', 'pull', 'export', 'import', 'find_replace' );
+	const INTENTS = array( 'push', 'pull', 'export', 'import', 'find_replace', 'backup' );
 
 	/** @var array */
 	private $s;
@@ -60,6 +60,7 @@ class Migration {
 				'exclude_spam'        => false,
 				'keep_active_plugins' => false,
 				'keep_blog_public'    => false,
+				'post_types'          => null,
 			)
 		);
 
@@ -84,6 +85,9 @@ class Migration {
 			'stages'     => array(),
 			'stage'      => 0,
 			'pos'        => array(),
+			'profile'    => isset( $config['profile'] ) ? (string) $config['profile'] : null,
+			'stats'      => array( 'tables' => 0, 'rows' => 0, 'files_copied' => 0, 'files_deleted' => 0, 'bytes_files' => 0 ),
+			'finished'   => null,
 			'bytes_done' => 0,
 			'bytes_all'  => 0,
 			'result'     => array(),
@@ -118,7 +122,7 @@ class Migration {
 		}
 
 		$state['source'] = 'pull' === $intent ? 'remote' : 'local';
-		$state['dest']   = 'push' === $intent ? 'remote' : ( 'export' === $intent ? 'file' : 'local' );
+		$state['dest']   = 'push' === $intent ? 'remote' : ( in_array( $intent, array( 'export', 'backup' ), true ) ? 'file' : 'local' );
 
 		// Find & replace pairs: automatic URL/path pairs first, then the user's.
 		$pairs = array();
@@ -176,7 +180,14 @@ class Migration {
 			}
 		}
 
-		$state['stages'] = self::plan( $state );
+		$state['stages'] = array_map(
+			function ( $stage ) use ( $state ) {
+				$stage['done']  = 0;
+				$stage['total'] = 'tables' === $stage['type'] ? $state['bytes_all'] : ( 'import_file' === $stage['type'] ? $state['bytes_all'] : 0 );
+				return $stage;
+			},
+			self::plan( $state )
+		);
 
 		$migration = new self( $state );
 		$migration->log( sprintf( 'Migration created (%s).', $intent ) );
@@ -273,6 +284,9 @@ class Migration {
 		switch ( $s['intent'] ) {
 			case 'export':
 				$stages[] = array( 'type' => 'tables', 'sink' => 'file' );
+				break;
+			case 'backup':
+				$stages[] = array( 'type' => 'tables', 'sink' => 'file', 'folder' => 'backups' );
 				break;
 			case 'import':
 				if ( $s['backup'] ) {
@@ -388,7 +402,26 @@ class Migration {
 		return $this->progress();
 	}
 
+	/**
+	 * Record progress on the current stage.
+	 */
+	private function stat( $done, $total = null ) {
+		$i = $this->s['stage'];
+		if ( ! isset( $this->s['stages'][ $i ] ) ) {
+			return;
+		}
+		if ( null !== $total ) {
+			$this->s['stages'][ $i ]['total'] = (int) $total;
+		}
+		$this->s['stages'][ $i ]['done'] += (int) $done;
+	}
+
 	private function next_stage() {
+		$i = $this->s['stage'];
+		if ( isset( $this->s['stages'][ $i ] ) ) {
+			$this->s['stages'][ $i ]['total'] = max( 1, (int) $this->s['stages'][ $i ]['total'] );
+			$this->s['stages'][ $i ]['done']  = $this->s['stages'][ $i ]['total'];
+		}
 		$this->s['stage']++;
 		$this->s['pos'] = array();
 	}
@@ -448,9 +481,10 @@ class Migration {
 		$started = microtime( true );
 		list( $max_bytes, $stmt_bytes ) = $this->chunk_limits();
 
+		$folder = isset( $this->s['stages'][ $this->s['stage'] ]['folder'] ) ? $this->s['stages'][ $this->s['stage'] ]['folder'] : 'exports';
 		if ( 'file' === $sink && null === $pos['file'] ) {
-			$pos['file'] = Storage::random_name( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) wp_parse_url( $this->s['local']['home_url'], PHP_URL_HOST ) ) ) ?: 'site', $this->s['gzip'] ? '.sql.gz' : '.sql' );
-			SqlFile::append( Storage::file( 'exports', $pos['file'] ), SqlFile::header( $this->s['local'] ) );
+			$pos['file'] = 'backups' === $folder ? Storage::random_name( 'backup', '.sql.gz' ) : Storage::random_name( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) wp_parse_url( $this->s['local']['home_url'], PHP_URL_HOST ) ) ) ?: 'site', $this->s['gzip'] ? '.sql.gz' : '.sql' );
+			SqlFile::append( Storage::file( $folder, $pos['file'] ), SqlFile::header( $this->s['local'] ) );
 		}
 
 		$source = $this->site( $this->s['source'] );
@@ -474,15 +508,18 @@ class Migration {
 				)
 			);
 			if ( 'file' === $sink ) {
-				SqlFile::append_statements( Storage::file( 'exports', $pos['file'] ), $chunk['statements'] );
+				SqlFile::append_statements( Storage::file( $folder, $pos['file'] ), $chunk['statements'] );
 			} elseif ( $chunk['statements'] ) {
 				$dest->call( 'import_chunk', array( 'statements' => $chunk['statements'] ) );
 			}
 			$this->s['bytes_done'] += (int) $chunk['bytes'];
+			$this->s['stats']['rows'] += (int) $chunk['rows'];
+			$this->stat( (int) $chunk['bytes'] );
 			$pos['cursor']          = $chunk['cursor'];
 			$pos['label']           = $table['name'];
 			if ( $chunk['done'] ) {
 				$this->log( sprintf( 'Table %s migrated.', $table['name'] ) );
+				$this->s['stats']['tables']++;
 				$pos['table']++;
 				$pos['cursor'] = null;
 			}
@@ -491,7 +528,7 @@ class Migration {
 
 		if ( $pos['table'] >= count( $this->s['tables'] ) ) {
 			if ( 'file' === $sink ) {
-				$this->s['result']['export_file'] = $pos['file'];
+				$this->s['result'][ 'backups' === $folder ? 'backup_file' : 'export_file' ] = $pos['file'];
 				$this->log( 'Export written to ' . $pos['file'] );
 			}
 			$this->next_stage();
@@ -514,6 +551,7 @@ class Migration {
 			foreach ( Db::list_tables() as $t ) {
 				if ( 'import' === $this->s['intent'] ? 0 === strpos( $t['name'], $this->s['local']['prefix'] ) : in_array( $t['name'], $wanted, true ) ) {
 					$pos['tables'][] = $t['name'];
+					$this->stat( 0, $this->s['stages'][ $this->s['stage'] ]['total'] + $t['bytes'] );
 				}
 			}
 			$pos['file'] = Storage::random_name( 'backup', '.sql.gz' );
@@ -525,6 +563,7 @@ class Migration {
 			$name  = $pos['tables'][ $pos['table'] ];
 			$chunk = $local->call( 'export_chunk', array( 'table' => $name, 'dest_table' => $name, 'cursor' => $pos['cursor'], 'time_limit' => 3.0 ) );
 			SqlFile::append_statements( Storage::file( 'backups', $pos['file'] ), $chunk['statements'] );
+			$this->stat( (int) $chunk['bytes'] );
 			$pos['cursor'] = $chunk['cursor'];
 			$pos['label']  = $name;
 			if ( $chunk['done'] ) {
@@ -551,6 +590,7 @@ class Migration {
 				@set_time_limit( 0 ); // phpcs:ignore
 				$path                = SqlFile::gunzip( $path );
 				$this->s['bytes_all'] = (int) filesize( $path );
+				$this->s['stages'][ $this->s['stage'] ]['total'] = $this->s['bytes_all'];
 				$this->log( 'File decompressed.' );
 			}
 			$header = SqlFile::read_header( $path );
@@ -588,6 +628,7 @@ class Migration {
 			if ( $statements ) {
 				( new LocalSite() )->call( 'import_chunk', array( 'statements' => $statements ) );
 			}
+			$this->stat( $read['offset'] - $pos['offset'] );
 			$this->s['bytes_done'] = $read['offset'];
 			$pos['offset']         = $read['offset'];
 			$this->s['pos']        = $pos;
@@ -611,10 +652,12 @@ class Migration {
 		$tables = isset( $this->s['imported_tables'] ) ? $this->s['imported_tables'] : array();
 		$pos    = $this->s['pos'] + array( 'table' => 0, 'offset' => 0 );
 		if ( empty( $this->s['pairs'] ) ) {
+			$this->s['stages'][ $this->s['stage'] ]['note'] = 'nothing';
 			$this->next_stage();
 			return;
 		}
 		$started = microtime( true );
+		$this->s['stages'][ $this->s['stage'] ]['total'] = count( $tables );
 		while ( $pos['table'] < count( $tables ) && microtime( true ) - $started < $budget ) {
 			$final = $tables[ $pos['table'] ];
 			$skip  = ! empty( $this->s['options']['skip_guid'] ) && $final === $this->s['local']['prefix'] . 'posts' ? array( 'guid' ) : array();
@@ -627,6 +670,7 @@ class Migration {
 			if ( $res['done'] ) {
 				$pos['table']++;
 				$pos['offset'] = 0;
+				$this->stat( 1 );
 			}
 			$this->s['pos'] = $pos;
 		}
@@ -667,6 +711,8 @@ class Migration {
 			$delete = ! empty( $this->s['delete_extra'] ) ? array_keys( $existing ) : array();
 			Storage::save_json( 'state', $queue_n, array( 'copy' => $copy, 'delete' => $delete ) );
 			$this->s['bytes_all'] += $bytes;
+			$this->stat( 0, $bytes );
+			$this->s['stages'][ $this->s['stage'] ]['files'] = count( $copy );
 			$this->log( sprintf( '%s: %d of %d files to copy, %d to delete.', $root, count( $copy ), count( $src_files ), count( $delete ) ) );
 			$pos['phase']   = 'copy';
 			$pos['label']   = $root;
@@ -714,6 +760,9 @@ class Migration {
 				if ( $write ) {
 					$res                     = $dest->call( 'files_write', array( 'root' => $root, 'items' => $write ) );
 					$this->s['bytes_done'] += (int) $res['written'];
+					$this->s['stats']['files_copied'] += (int) $res['completed'];
+					$this->s['stats']['bytes_files']  += (int) $res['written'];
+					$this->stat( (int) $res['written'] );
 				}
 
 				$pos['i']       = $i;
@@ -732,7 +781,8 @@ class Migration {
 		if ( 'delete' === $pos['phase'] ) {
 			while ( $pos['i'] < count( $queue['delete'] ) && microtime( true ) - $started < $budget ) {
 				$batch     = array_slice( $queue['delete'], $pos['i'], 200 );
-				$dest->call( 'files_delete', array( 'root' => $root, 'paths' => $batch ) );
+				$del                               = $dest->call( 'files_delete', array( 'root' => $root, 'paths' => $batch ) );
+				$this->s['stats']['files_deleted'] += (int) $del['deleted'];
 				$pos['i'] += count( $batch );
 			}
 			$this->s['pos'] = $pos;
@@ -767,7 +817,15 @@ class Migration {
 	}
 
 	private function complete() {
-		$this->s['status'] = 'done';
+		$this->s['status']   = 'done';
+		$this->s['finished'] = time();
+		if ( ! empty( $this->s['profile'] ) ) {
+			try {
+				\EzMigrate\Profiles::touch( $this->s['profile'] );
+			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement
+				// The options table may have just been replaced; nothing to do.
+			}
+		}
 		$this->s['pos']    = array();
 		$this->log( 'Migration complete.' );
 		if ( 'export' !== $this->s['intent'] && 'local' === $this->s['dest'] && 'import' === $this->s['intent'] && ! empty( $this->s['import_file'] ) ) {
@@ -804,23 +862,57 @@ class Migration {
 	 * Snapshot for the UI / CLI.
 	 */
 	public function progress() {
-		$stage = isset( $this->s['stages'][ $this->s['stage'] ] ) ? $this->s['stages'][ $this->s['stage'] ]['type'] : 'done';
-		$all   = max( 1, (int) $this->s['bytes_all'] );
-		$pct   = 'done' === $this->s['status'] ? 100 : min( 99, (int) floor( 100 * $this->s['bytes_done'] / $all ) );
-		if ( 'done' !== $this->s['status'] && count( $this->s['stages'] ) ) {
-			// Blend in the stage position so the bar moves during file scans etc.
-			$pct = max( $pct, (int) floor( 100 * $this->s['stage'] / ( count( $this->s['stages'] ) + 1 ) ) );
+		$current = isset( $this->s['stages'][ $this->s['stage'] ] ) ? $this->s['stages'][ $this->s['stage'] ]['type'] : 'done';
+		$stages  = array();
+		$bytes   = 0;
+		foreach ( $this->s['stages'] as $i => $st ) {
+			if ( in_array( $st['type'], array( 'tables', 'backup', 'import_file', 'files' ), true ) ) {
+				$bytes += (int) $st['total'];
+			}
+		}
+		$weight_sum = 0;
+		$weighted   = 0;
+		foreach ( $this->s['stages'] as $i => $st ) {
+			$is_bytes = in_array( $st['type'], array( 'tables', 'backup', 'import_file', 'files' ), true );
+			$frac     = $i < $this->s['stage'] ? 1.0 : ( $st['total'] > 0 ? min( 1.0, $st['done'] / $st['total'] ) : 0.0 );
+			if ( $i > $this->s['stage'] ) {
+				$frac = 0.0;
+			}
+			$weight      = $is_bytes ? max( 1, (int) $st['total'] ) : max( 1, (int) ( $bytes * 0.03 ) );
+			$weight_sum += $weight;
+			$weighted   += $weight * $frac;
+			$label       = 'files' === $st['type'] ? $this->s['files'][ $st['index'] ]['root'] : $st['type'];
+			$stages[]    = array(
+				'type'   => $st['type'],
+				'label'  => $label,
+				'done'   => (int) min( $st['done'], max( $st['total'], $st['done'] ) ),
+				'total'  => (int) $st['total'],
+				'unit'   => $is_bytes ? 'bytes' : ( 'replace' === $st['type'] ? 'tables' : 'step' ),
+				'files'  => isset( $st['files'] ) ? (int) $st['files'] : null,
+				'note'   => isset( $st['note'] ) ? $st['note'] : null,
+				'status' => $i < $this->s['stage'] || 'done' === $this->s['status'] ? 'done' : ( $i === $this->s['stage'] ? ( 'running' === $this->s['status'] ? 'running' : $this->s['status'] ) : 'pending' ),
+			);
+		}
+		$pct = 'done' === $this->s['status'] ? 100 : min( 99, (int) floor( 100 * $weighted / max( 1, $weight_sum ) ) );
+
+		$remote = null;
+		if ( ! empty( $this->s['remote']['home_url'] ) ) {
+			$remote = $this->s['remote']['home_url'];
 		}
 		return array(
-			'id'      => $this->s['id'],
-			'intent'  => $this->s['intent'],
-			'status'  => $this->s['status'],
-			'error'   => $this->s['error'],
-			'stage'   => $stage,
-			'detail'  => isset( $this->s['pos']['label'] ) ? $this->s['pos']['label'] : '',
-			'percent' => $pct,
-			'log'     => array_slice( $this->s['log'], -50 ),
-			'result'  => $this->s['result'],
+			'id'       => $this->s['id'],
+			'intent'   => $this->s['intent'],
+			'status'   => $this->s['status'],
+			'error'    => $this->s['error'],
+			'stage'    => $current,
+			'stages'   => $stages,
+			'detail'   => isset( $this->s['pos']['label'] ) ? $this->s['pos']['label'] : '',
+			'percent'  => $pct,
+			'log'      => array_slice( $this->s['log'], -50 ),
+			'result'   => $this->s['result'],
+			'stats'    => $this->s['stats'],
+			'remote'   => $remote,
+			'duration' => ( $this->s['finished'] ? $this->s['finished'] : time() ) - $this->s['created'],
 		);
 	}
 }

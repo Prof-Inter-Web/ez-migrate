@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       EZ Migrate
  * Description:       Push and pull databases, media, themes and plugins between WordPress sites, with serialization-safe find & replace. Export, import and WP-CLI included.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            EZ Migrate contributors
@@ -22,7 +22,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'EZ_MIGRATE_VERSION', '0.1.0' );
+define( 'EZ_MIGRATE_VERSION', '0.2.0' );
 define( 'EZ_MIGRATE_FILE', __FILE__ );
 define( 'EZ_MIGRATE_DIR', __DIR__ );
 
@@ -31,6 +31,7 @@ spl_autoload_register(
 		static $map = array(
 			'EzMigrate\\Replacer'                => 'src/Replacer.php',
 			'EzMigrate\\Settings'                => 'src/Settings.php',
+			'EzMigrate\\Profiles'                => 'src/Profiles.php',
 			'EzMigrate\\Storage'                 => 'src/Storage.php',
 			'EzMigrate\\Operations'              => 'src/Operations.php',
 			'EzMigrate\\Db\\Db'                  => 'src/Db/Db.php',

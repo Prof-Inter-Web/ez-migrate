@@ -99,7 +99,23 @@ class Operations {
 			'allow_pull'         => (bool) $s['allow_pull'],
 			'allow_push'         => (bool) $s['allow_push'],
 			'roots'              => $roots,
+			'post_types'         => self::post_types(),
 		);
+	}
+
+	/**
+	 * Post types present in the database, with their number of rows.
+	 */
+	private static function post_types() {
+		global $wpdb;
+		$out = array();
+		if ( ! Db::table_exists( $wpdb->prefix . 'posts' ) ) {
+			return $out;
+		}
+		foreach ( Db::rows( 'SELECT post_type, COUNT(*) AS n FROM ' . Db::ident( $wpdb->prefix . 'posts' ) . ' GROUP BY post_type ORDER BY post_type' ) as $row ) {
+			$out[] = array( 'name' => $row['post_type'], 'count' => (int) $row['n'] );
+		}
+		return $out;
 	}
 
 	private static function op_prepare() {

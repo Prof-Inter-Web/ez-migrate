@@ -6,27 +6,37 @@ Elle couvre les fonctions de WP Migrate Pro, avec un code indépendant (voir `NO
 
 ## Téléchargement
 
-**[⬇ Télécharger ez-migrate.zip (version 0.1.0)](https://github.com/Prof-Inter-Web/ez-migrate/raw/main/dist/ez-migrate.zip)**
+**[⬇ Télécharger ez-migrate.zip (version 0.2.0)](https://github.com/Prof-Inter-Web/ez-migrate/raw/main/dist/ez-migrate.zip)**
 
 Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisir le fichier, puis *Activer*. À faire sur **les deux sites**.
 
 ## Captures d'écran
 
-**Push vers un site distant** : les URL et chemins sont remplis automatiquement, on choisit les tables, la médiathèque, les thèmes et les extensions.
+**Choisir l'action** : six actions regroupées par effet.
 
-![Écran de push](docs/screenshots/1-push.png)
+![Choix de l'action](docs/screenshots/1-actions.png)
 
-| Confirmation avant écrasement | Migration terminée |
+**Configurer** : chaque panneau se replie et affiche un résumé ; les remplacements standards (URL et chemins) sont calculés automatiquement, les remplacements personnalisés acceptent les expressions régulières (`.*`) et la casse (`Aa`).
+
+![Options de base de données](docs/screenshots/2-database.png)
+
+| Vue repliée, prête à lancer | Rechercher / remplacer |
 |---|---|
-| ![Confirmation](docs/screenshots/2-confirm.png) | ![Progression](docs/screenshots/3-progress.png) |
+| ![Résumé](docs/screenshots/3-summary.png) | ![Rechercher et remplacer](docs/screenshots/7-find-replace.png) |
 
-| Export SQL téléchargeable | Réglages et clé de connexion |
+**Suivre** : une barre par étape, pause, annulation, récapitulatif final.
+
+| En cours | Terminé |
 |---|---|
-| ![Export](docs/screenshots/4-export.png) | ![Réglages](docs/screenshots/5-settings.png) |
+| ![En cours](docs/screenshots/5-running.png) | ![Terminé](docs/screenshots/6-done.png) |
 
-**Exports et sauvegardes** conservés sur le serveur :
+| Profils enregistrés | Sauvegardes (téléchargement, restauration) |
+|---|---|
+| ![Profils](docs/screenshots/8-profiles.png) | ![Sauvegardes](docs/screenshots/9-backups.png) |
 
-![Exports et sauvegardes](docs/screenshots/6-files.png)
+| Confirmation avant écrasement | Réglages et permissions |
+|---|---|
+| ![Confirmation](docs/screenshots/4-confirm.png) | ![Réglages](docs/screenshots/10-settings.png) |
 
 ## Fonctions
 
@@ -37,9 +47,12 @@ Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisi
 | **Préfixes différents** | `wp_` → `wpb_` : tables renommées, clés `wp_capabilities`, `wp_user_roles`… corrigées. |
 | **Médias, thèmes, extensions** | Seuls les fichiers nouveaux ou modifiés (taille / date) sont copiés, par morceaux (gros fichiers OK). Option pour supprimer sur la destination les fichiers absents de la source. MU-plugins et autres fichiers de `wp-content` en option. L'extension ne se copie et ne se supprime jamais elle-même. |
 | **Export / Import** | Export `.sql` ou `.sql.gz` lisible par `mysql`. Import de nos exports (URL remplacées automatiquement grâce à l'en-tête) ou de n'importe quel `mysqldump`. |
-| **Sauvegarde** | Avant un pull, un import ou un rechercher/remplacer, les tables locales peuvent être sauvegardées dans un fichier téléchargeable. |
+| **Sauvegardes** | Action « Back up database », ou sauvegarde automatique avant un pull, un import ou un rechercher/remplacer. Onglet *Backups* : télécharger, restaurer en un clic, supprimer. |
+| **Profils** | Enregistrer une migration (« Pull de la prod », « Push vers staging »…) et la relancer en un clic, ou avec `wp ez-migrate profile "<nom>"`. |
+| **Types de contenu** | Ne migrer que certains types de contenu (articles, pages, produits…), métadonnées comprises. |
+| **Suivi** | Progression par étape (tables, médias, thèmes, extensions), pause / reprise, annulation sans dégât, récapitulatif final. |
 | **Options** | Exclure transients, révisions, spams ; remplacer ou non les GUID ; conserver les extensions actives ou la visibilité moteurs de recherche de la destination. |
-| **WP-CLI** | `wp ez-migrate push|pull|export|import|find-replace|settings` |
+| **WP-CLI** | `wp ez-migrate push|pull|export|import|find-replace|backup|profiles|profile|settings` |
 
 ## Installation
 
@@ -59,6 +72,9 @@ wp ez-migrate pull https://prod.example.com <clé> --media --delete-extra --back
 wp ez-migrate export /tmp/site.sql.gz --find=//example.com --replace=//example.test
 wp ez-migrate import /tmp/site.sql.gz --yes
 wp ez-migrate find-replace --find=http://old.test --replace=https://new.test --backup --yes
+wp ez-migrate backup
+wp ez-migrate profiles
+wp ez-migrate profile "Pull de la prod" --yes
 ```
 
 `wp help ez-migrate push` liste toutes les options.
@@ -83,6 +99,7 @@ src/Files/Files.php        Scan, lecture/écriture par morceaux, suppression
 src/Remote/                Signer (HMAC), Codec, Server (point d'entrée), Sites (local / distant)
 src/Operations.php         Opérations unitaires, identiques en local et à distance
 src/Migration/Migration.php Machine à états reprenable (pilotée par l'UI ou WP-CLI)
+src/Profiles.php           Profils de migration enregistrés
 src/Admin/, assets/        Écran d'administration (JS sans dépendance ni build)
 src/Cli/Command.php        Commandes WP-CLI
 ```
@@ -98,7 +115,6 @@ Les scénarios de bout en bout (push, pull, import, export, rechercher/remplacer
 ## Limites actuelles
 
 - Pas de multisite (refusé explicitement).
-- Pas de profils de migration enregistrés.
 - Le scan des fichiers se fait en une requête : très grosses médiathèques (centaines de milliers de fichiers) non optimisées.
 - Après un pull ou un import, l'utilisateur est déconnecté si les comptes diffèrent.
 - Interface en anglais, prête pour la traduction (`ez-migrate`).

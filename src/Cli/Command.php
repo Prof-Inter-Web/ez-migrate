@@ -277,6 +277,85 @@ class Command {
 	}
 
 	/**
+	 * Back up this site's database to a SQL file.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--tables=<tables>]
+	 * : Comma-separated tables (default: all tables with the site prefix).
+	 */
+	public function backup( $args, $assoc ) {
+		$config         = $this->common_config( 'backup', $assoc );
+		$config['pairs'] = array();
+		$config['options']['exclude_transients'] = false;
+		$p = $this->run( Migration::create( $config ) );
+		WP_CLI::success( 'Backup saved: ' . Storage::file( 'backups', $p['result']['backup_file'] ) );
+	}
+
+	/**
+	 * List saved migration profiles.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : table, csv, json or yaml.
+	 * ---
+	 * default: table
+	 * ---
+	 */
+	public function profiles( $args, $assoc ) {
+		$rows = array();
+		foreach ( \EzMigrate\Profiles::all() as $p ) {
+			$conn   = isset( $p['config']['connection'] ) ? strtok( (string) $p['config']['connection'], "\n " ) : '';
+			$rows[] = array(
+				'id'       => $p['id'],
+				'name'     => $p['name'],
+				'action'   => $p['config']['intent'],
+				'remote'   => $conn,
+				'last_run' => $p['last_run'] ? gmdate( 'Y-m-d H:i', $p['last_run'] ) : '',
+			);
+		}
+		\WP_CLI\Utils\format_items( $assoc['format'], $rows, array( 'id', 'name', 'action', 'remote', 'last_run' ) );
+	}
+
+	/**
+	 * Run a saved migration profile.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <profile>
+	 * : Profile id or name.
+	 *
+	 * [--yes]
+	 * : Do not ask for confirmation.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp ez-migrate profile "Pull de la prod" --yes
+	 */
+	public function profile( $args, $assoc ) {
+		$profile = \EzMigrate\Profiles::find( $args[0] );
+		if ( ! $profile ) {
+			WP_CLI::error( 'No profile named ' . $args[0] . '. See: wp ez-migrate profiles' );
+		}
+		$config            = $profile['config'];
+		$config['profile'] = $profile['id'];
+		if ( in_array( $config['intent'], array( 'push', 'pull', 'find_replace' ), true ) ) {
+			WP_CLI::confirm( sprintf( 'Run "%s" (%s)? This overwrites data.', $profile['name'], $config['intent'] ), $assoc );
+		}
+		try {
+			$migration = Migration::create( $config );
+		} catch ( \Throwable $e ) {
+			WP_CLI::error( $e->getMessage() );
+		}
+		$p = $this->run( $migration );
+		if ( ! empty( $p['result']['export_file'] ) ) {
+			WP_CLI::log( 'Export: ' . Storage::file( 'exports', $p['result']['export_file'] ) );
+		}
+		WP_CLI::success( sprintf( 'Profile "%s" complete.', $profile['name'] ) );
+	}
+
+	/**
 	 * Show or change settings.
 	 *
 	 * ## OPTIONS

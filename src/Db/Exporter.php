@@ -183,6 +183,14 @@ class Exporter {
 		if ( ! empty( $options['exclude_revisions'] ) && self::table_is( $table, $prefix, 'posts' ) ) {
 			$where[] = "`post_type` <> 'revision'";
 		}
+		if ( ! empty( $options['post_types'] ) && is_array( $options['post_types'] ) ) {
+			$types = implode( ',', array_map( array( Db::class, 'quote' ), array_map( 'strval', $options['post_types'] ) ) );
+			if ( self::table_is( $table, $prefix, 'posts' ) ) {
+				$where[] = '`post_type` IN (' . $types . ')';
+			} elseif ( self::table_is( $table, $prefix, 'postmeta' ) ) {
+				$where[] = '`post_id` IN (SELECT `ID` FROM ' . Db::ident( $prefix . 'posts' ) . ' WHERE `post_type` IN (' . $types . '))';
+			}
+		}
 		if ( ! empty( $options['exclude_spam'] ) && self::table_is( $table, $prefix, 'comments' ) ) {
 			$where[] = "`comment_approved` <> 'spam'";
 		}

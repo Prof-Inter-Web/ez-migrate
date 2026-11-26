@@ -38,7 +38,7 @@ class Finalizer {
 		}
 
 		// Values that must survive the swap, read from the live options table.
-		$preserve = array( Settings::OPTION );
+		$preserve = array( Settings::OPTION, \EzMigrate\Profiles::OPTION );
 		if ( ! empty( $args['keep_active_plugins'] ) ) {
 			$preserve[] = 'active_plugins';
 		}
