@@ -3,12 +3,12 @@
  * Lossless wire format: gzip'd JSON in which strings that are not valid UTF-8
  * (raw bytes stored in text columns) are carried as base64, so no byte is ever altered.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Remote;
+namespace EzMigrate\Remote;
 
-defined( 'ABSPATH' ) || defined( 'RELAY_MIGRATE_TESTING' ) || exit;
+defined( 'ABSPATH' ) || defined( 'EZ_MIGRATE_TESTING' ) || exit;
 
 class Codec {
 

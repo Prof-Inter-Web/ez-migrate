@@ -2,12 +2,12 @@
 /**
  * Swaps the imported temporary tables in place of the live ones.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Db;
+namespace EzMigrate\Db;
 
-use RelayMigrate\Settings;
+use EzMigrate\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -97,7 +97,7 @@ class Finalizer {
 			$active = Db::value( 'SELECT option_value FROM ' . Db::ident( $options_table ) . " WHERE option_name = 'active_plugins'" );
 			$list   = is_string( $active ) ? @unserialize( $active, array( 'allowed_classes' => false ) ) : array(); // phpcs:ignore
 			$list   = is_array( $list ) ? $list : array();
-			$self   = plugin_basename( RELAY_MIGRATE_FILE );
+			$self   = plugin_basename( EZ_MIGRATE_FILE );
 			if ( ! in_array( $self, $list, true ) ) {
 				$list[] = $self;
 				Db::query( 'DELETE FROM ' . Db::ident( $options_table ) . " WHERE option_name = 'active_plugins'" );

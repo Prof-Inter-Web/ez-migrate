@@ -1,8 +1,8 @@
-/* Relay Migrate admin screen. No build step, no dependencies. */
+/* EZ Migrate admin screen. No build step, no dependencies. */
 ( function () {
 	'use strict';
 
-	var R = window.RelayMigrate;
+	var R = window.EzMigrate;
 	var $ = function ( sel, ctx ) { return ( ctx || document ).querySelector( sel ); };
 	var $$ = function ( sel, ctx ) { return Array.prototype.slice.call( ( ctx || document ).querySelectorAll( sel ) ); };
 
@@ -16,7 +16,7 @@
 
 	function post( action, data, file ) {
 		var body = new FormData();
-		body.append( 'action', 'relay_migrate_' + action );
+		body.append( 'action', 'ez_migrate_' + action );
 		body.append( 'nonce', R.nonce );
 		Object.keys( data || {} ).forEach( function ( k ) { body.append( k, data[ k ] ); } );
 		if ( file ) {
@@ -39,7 +39,7 @@
 
 	function status( el, text, kind ) {
 		el.textContent = text || '';
-		el.className = 'relay-status' + ( kind ? ' is-' + kind : '' );
+		el.className = 'ezm-status' + ( kind ? ' is-' + kind : '' );
 	}
 
 	function esc( s ) {
@@ -57,11 +57,11 @@
 	/* Tabs ---------------------------------------------------------------- */
 
 	function showTab( name ) {
-		$$( '.relay-tabs .nav-tab' ).forEach( function ( a ) { a.classList.toggle( 'nav-tab-active', a.dataset.tab === name ); } );
-		$$( '.relay-tab' ).forEach( function ( s ) { s.hidden = s.id !== 'relay-tab-' + name; } );
+		$$( '.ezm-tabs .nav-tab' ).forEach( function ( a ) { a.classList.toggle( 'nav-tab-active', a.dataset.tab === name ); } );
+		$$( '.ezm-tab' ).forEach( function ( s ) { s.hidden = s.id !== 'ezm-tab-' + name; } );
 		if ( 'files' === name ) { loadFiles(); }
 	}
-	$$( '.relay-tabs .nav-tab' ).forEach( function ( a ) {
+	$$( '.ezm-tabs .nav-tab' ).forEach( function ( a ) {
 		a.addEventListener( 'click', function ( e ) { e.preventDefault(); showTab( a.dataset.tab ); history.replaceState( null, '', '#' + a.dataset.tab ); } );
 	} );
 	if ( /^#(settings|files)$/.test( location.hash ) ) { showTab( location.hash.slice( 1 ) ); }
@@ -73,24 +73,24 @@
 		tr.innerHTML = '<td><input type="text" class="large-text code" data-k="find"></td>' +
 			'<td><input type="text" class="large-text code" data-k="replace"></td>' +
 			'<td><input type="checkbox" data-k="regex" title="Regular expression, e.g. #pattern#i"></td>' +
-			'<td><button type="button" class="button-link relay-remove" aria-label="Remove">✕</button></td>';
+			'<td><button type="button" class="button-link ezm-remove" aria-label="Remove">✕</button></td>';
 		$( '[data-k=find]', tr ).value = find || '';
 		$( '[data-k=replace]', tr ).value = replace || '';
 		$( '[data-k=regex]', tr ).checked = !! regex;
-		$( '.relay-remove', tr ).addEventListener( 'click', function () { tr.remove(); } );
-		$( '#relay-pairs' ).appendChild( tr );
+		$( '.ezm-remove', tr ).addEventListener( 'click', function () { tr.remove(); } );
+		$( '#ezm-pairs' ).appendChild( tr );
 	}
 	function setPairs( pairs ) {
-		$( '#relay-pairs' ).innerHTML = '';
+		$( '#ezm-pairs' ).innerHTML = '';
 		( pairs || [] ).forEach( function ( p ) { addPair( p.find, p.replace, p.regex ); } );
 		addPair( '', '' );
 	}
 	function getPairs() {
-		return $$( '#relay-pairs tr' ).map( function ( tr ) {
+		return $$( '#ezm-pairs tr' ).map( function ( tr ) {
 			return { find: $( '[data-k=find]', tr ).value, replace: $( '[data-k=replace]', tr ).value, regex: $( '[data-k=regex]', tr ).checked };
 		} ).filter( function ( p ) { return p.find !== ''; } );
 	}
-	$( '#relay-add-pair' ).addEventListener( 'click', function () { addPair( '', '' ); } );
+	$( '#ezm-add-pair' ).addEventListener( 'click', function () { addPair( '', '' ); } );
 
 	/* Tables and file pickers --------------------------------------------- */
 
@@ -107,21 +107,21 @@
 
 	function fillSource( source ) {
 		var prefix = source.prefix;
-		$( '#relay-prefix-label' ).textContent = 'All tables with the prefix “' + prefix + '”';
-		fillSelect( $( '#relay-tables' ), source.tables, function ( t ) { return t.name + '  (' + size( t.bytes ) + ')'; }, function ( t ) { return t.name.indexOf( prefix ) === 0; } );
-		fillSelect( $( '#relay-themes' ), source.roots.themes || [] );
-		fillSelect( $( '#relay-plugins' ), source.roots.plugins || [] );
+		$( '#ezm-prefix-label' ).textContent = 'All tables with the prefix “' + prefix + '”';
+		fillSelect( $( '#ezm-tables' ), source.tables, function ( t ) { return t.name + '  (' + size( t.bytes ) + ')'; }, function ( t ) { return t.name.indexOf( prefix ) === 0; } );
+		fillSelect( $( '#ezm-themes' ), source.roots.themes || [] );
+		fillSelect( $( '#ezm-plugins' ), source.roots.plugins || [] );
 	}
 
 	$$( 'input[name=tables_mode]' ).forEach( function ( r ) {
-		r.addEventListener( 'change', function () { $( '#relay-tables' ).disabled = $( 'input[name=tables_mode]:checked' ).value !== 'pick'; } );
+		r.addEventListener( 'change', function () { $( '#ezm-tables' ).disabled = $( 'input[name=tables_mode]:checked' ).value !== 'pick'; } );
 	} );
 	[ 'themes', 'plugins' ].forEach( function ( root ) {
 		$$( 'input[name=files_' + root + ']' ).forEach( function ( r ) {
-			r.addEventListener( 'change', function () { $( '#relay-' + root ).disabled = $( 'input[name=files_' + root + ']:checked' ).value !== 'pick'; } );
+			r.addEventListener( 'change', function () { $( '#ezm-' + root ).disabled = $( 'input[name=files_' + root + ']:checked' ).value !== 'pick'; } );
 		} );
 	} );
-	$( '#relay-database' ).addEventListener( 'change', function () { $( '#relay-db-options' ).hidden = ! this.checked; } );
+	$( '#ezm-database' ).addEventListener( 'change', function () { $( '#ezm-db-options' ).hidden = ! this.checked; } );
 
 	/* Intent ---------------------------------------------------------------- */
 
@@ -132,21 +132,21 @@
 	}
 
 	function refresh() {
-		$$( '.relay-when' ).forEach( function ( el ) {
+		$$( '.ezm-when' ).forEach( function ( el ) {
 			el.hidden = el.dataset.intents.split( ' ' ).indexOf( state.intent ) === -1;
 		} );
 		var ready = isReady();
-		$$( '.relay-needs-ready' ).forEach( function ( el ) { el.classList.toggle( 'is-disabled', ! ready ); } );
-		$( '#relay-start' ).disabled = ! ready;
-		$( '#relay-confirm' ).hidden = true;
-		$( '#relay-start-wrap' ).hidden = false;
+		$$( '.ezm-needs-ready' ).forEach( function ( el ) { el.classList.toggle( 'is-disabled', ! ready ); } );
+		$( '#ezm-start' ).disabled = ! ready;
+		$( '#ezm-confirm' ).hidden = true;
+		$( '#ezm-start-wrap' ).hidden = false;
 		var labels = { push: 'Push', pull: 'Pull', 'export': 'Export', 'import': 'Import', find_replace: 'Find & Replace' };
-		$( '#relay-start' ).textContent = labels[ state.intent ];
+		$( '#ezm-start' ).textContent = labels[ state.intent ];
 	}
 
 	function onIntent() {
 		state.intent = $( 'input[name=intent]:checked' ).value;
-		if ( state.connected && state.connected.intent !== state.intent ) { state.connected = null; status( $( '#relay-connect-status' ), '' ); }
+		if ( state.connected && state.connected.intent !== state.intent ) { state.connected = null; status( $( '#ezm-connect-status' ), '' ); }
 		if ( state.intent === 'export' || state.intent === 'find_replace' ) {
 			fillSource( R.local );
 			setPairs( [] );
@@ -162,8 +162,8 @@
 	/* Connect ---------------------------------------------------------------- */
 
 	function connect() {
-		var el = $( '#relay-connect-status' );
-		var text = $( '#relay-connection' ).value.trim();
+		var el = $( '#ezm-connect-status' );
+		var text = $( '#ezm-connection' ).value.trim();
 		if ( ! text ) { status( el, 'Paste the connection info first.', 'error' ); return; }
 		status( el, 'Connecting…', 'busy' );
 		state.connected = null;
@@ -172,7 +172,7 @@
 			var r = data.remote;
 			var needed = state.intent === 'push' ? r.allow_push : r.allow_pull;
 			if ( ! needed ) {
-				status( el, 'Connected to ' + r.home_url + ', but it does not allow ' + state.intent + '. Turn on “Allow ' + state.intent + '” in its Relay Migrate settings.', 'error' );
+				status( el, 'Connected to ' + r.home_url + ', but it does not allow ' + state.intent + '. Turn on “Allow ' + state.intent + '” in its EZ Migrate settings.', 'error' );
 				return;
 			}
 			if ( r.multisite ) {
@@ -187,14 +187,14 @@
 			refresh();
 		} ).catch( function ( e ) { status( el, e.message, 'error' ); } );
 	}
-	$( '#relay-connect' ).addEventListener( 'click', connect );
-	$( '#relay-connection' ).addEventListener( 'paste', function () { setTimeout( connect, 50 ); } );
+	$( '#ezm-connect' ).addEventListener( 'click', connect );
+	$( '#ezm-connection' ).addEventListener( 'paste', function () { setTimeout( connect, 50 ); } );
 
 	/* Upload ---------------------------------------------------------------- */
 
-	$( '#relay-import-file' ).addEventListener( 'change', function () {
+	$( '#ezm-import-file' ).addEventListener( 'change', function () {
 		var file = this.files[ 0 ];
-		var el = $( '#relay-upload-status' );
+		var el = $( '#ezm-upload-status' );
 		state.upload = null;
 		refresh();
 		if ( ! file ) { return; }
@@ -225,7 +225,7 @@
 	function picked( root ) {
 		var mode = $( 'input[name=files_' + root + ']:checked' ).value;
 		if ( mode === 'all' ) { return true; }
-		if ( mode === 'pick' ) { return $$( '#relay-' + root + ' option:checked' ).map( function ( o ) { return o.value; } ); }
+		if ( mode === 'pick' ) { return $$( '#ezm-' + root + ' option:checked' ).map( function ( o ) { return o.value; } ); }
 		return false;
 	}
 
@@ -246,11 +246,11 @@
 			gzip: checked( 'gzip' )
 		};
 		if ( $( 'input[name=tables_mode]:checked' ).value === 'pick' ) {
-			config.tables = $$( '#relay-tables option:checked' ).map( function ( o ) { return o.value; } );
+			config.tables = $$( '#ezm-tables option:checked' ).map( function ( o ) { return o.value; } );
 		}
 		if ( intent === 'push' || intent === 'pull' ) {
-			config.connection = $( '#relay-connection' ).value.trim();
-			config.database = $( '#relay-database' ).checked;
+			config.connection = $( '#ezm-connection' ).value.trim();
+			config.database = $( '#ezm-database' ).checked;
 			config.files = {
 				uploads: checked( 'files_uploads' ),
 				themes: picked( 'themes' ),
@@ -274,7 +274,7 @@
 		return '';
 	}
 
-	$( '#relay-form' ).addEventListener( 'submit', function ( e ) {
+	$( '#ezm-form' ).addEventListener( 'submit', function ( e ) {
 		e.preventDefault();
 		if ( ! isReady() ) { return; }
 		var config = buildConfig();
@@ -284,18 +284,18 @@
 		if ( config.intent === 'find_replace' && ! config.pairs.length ) { alertInline( 'Add at least one value to find.' ); return; }
 		var text = warning( config );
 		if ( ! text ) { start( config ); return; }
-		$( '#relay-confirm-text' ).textContent = text;
-		$( '#relay-confirm' ).hidden = false;
-		$( '#relay-start-wrap' ).hidden = true;
-		$( '#relay-confirm-yes' ).onclick = function () { start( config ); };
+		$( '#ezm-confirm-text' ).textContent = text;
+		$( '#ezm-confirm' ).hidden = false;
+		$( '#ezm-start-wrap' ).hidden = true;
+		$( '#ezm-confirm-yes' ).onclick = function () { start( config ); };
 	} );
-	$( '#relay-confirm-no' ).addEventListener( 'click', refresh );
+	$( '#ezm-confirm-no' ).addEventListener( 'click', refresh );
 
 	function alertInline( text ) {
-		$( '#relay-confirm-text' ).textContent = text;
-		$( '#relay-confirm' ).hidden = false;
-		$( '#relay-confirm-yes' ).hidden = true;
-		setTimeout( function () { $( '#relay-confirm' ).hidden = true; $( '#relay-confirm-yes' ).hidden = false; }, 4000 );
+		$( '#ezm-confirm-text' ).textContent = text;
+		$( '#ezm-confirm' ).hidden = false;
+		$( '#ezm-confirm-yes' ).hidden = true;
+		setTimeout( function () { $( '#ezm-confirm' ).hidden = true; $( '#ezm-confirm-yes' ).hidden = false; }, 4000 );
 	}
 
 	/* Progress -------------------------------------------------------------- */
@@ -303,17 +303,17 @@
 	var stageNames = { prepare: 'Preparing', backup: 'Backing up', tables: 'Migrating tables', import_file: 'Importing', replace: 'Find & replace', files: 'Transferring files', finalize: 'Finishing', done: 'Done' };
 
 	function showProgress( p ) {
-		$( '#relay-progress' ).hidden = false;
-		$( '#relay-form' ).hidden = true;
+		$( '#ezm-progress' ).hidden = false;
+		$( '#ezm-form' ).hidden = true;
 		var title = p.status === 'done' ? '✓ Done' : p.status === 'error' ? 'Failed' : p.status === 'cancelled' ? 'Cancelled' : ( stageNames[ p.stage ] || p.stage ) + '… ' + p.percent + '%';
-		$( '#relay-progress-title' ).textContent = title;
-		$( '#relay-bar-fill' ).style.width = p.percent + '%';
-		$( '#relay-bar-fill' ).className = 'is-' + p.status;
-		status( $( '#relay-progress-detail' ), p.error || p.detail || '', p.error ? 'error' : '' );
-		$( '#relay-log' ).textContent = ( p.log || [] ).map( function ( l ) { return new Date( l[ 0 ] * 1000 ).toLocaleTimeString() + '  ' + l[ 1 ]; } ).join( '\n' );
+		$( '#ezm-progress-title' ).textContent = title;
+		$( '#ezm-bar-fill' ).style.width = p.percent + '%';
+		$( '#ezm-bar-fill' ).className = 'is-' + p.status;
+		status( $( '#ezm-progress-detail' ), p.error || p.detail || '', p.error ? 'error' : '' );
+		$( '#ezm-log' ).textContent = ( p.log || [] ).map( function ( l ) { return new Date( l[ 0 ] * 1000 ).toLocaleTimeString() + '  ' + l[ 1 ]; } ).join( '\n' );
 		var finished = p.status !== 'running';
-		$( '#relay-cancel' ).hidden = finished;
-		$( '#relay-new' ).hidden = ! finished;
+		$( '#ezm-cancel' ).hidden = finished;
+		$( '#ezm-new' ).hidden = ! finished;
 		var html = '';
 		if ( p.result && p.result.export_file ) {
 			html += '<p><a class="button button-primary" href="' + R.download + '&type=exports&name=' + encodeURIComponent( p.result.export_file ) + '">Download ' + esc( p.result.export_file ) + '</a></p>';
@@ -324,12 +324,12 @@
 		if ( p.status === 'done' && ( p.intent === 'pull' || p.intent === 'import' || p.intent === 'find_replace' ) ) {
 			html += '<p>This site’s database was replaced. If you are logged out, log in with the credentials of the source site.</p>';
 		}
-		$( '#relay-result' ).innerHTML = html;
+		$( '#ezm-result' ).innerHTML = html;
 	}
 
 	function start( config ) {
 		state.cancelled = false;
-		$( '#relay-confirm' ).hidden = true;
+		$( '#ezm-confirm' ).hidden = true;
 		showProgress( { status: 'running', stage: 'prepare', percent: 0, log: [] } );
 		post( 'start', { config: JSON.stringify( config ) } ).then( function ( p ) {
 			state.migration = p.id;
@@ -351,7 +351,7 @@
 			// After a pull the session may be gone; also tolerate brief network errors.
 			failures++;
 			if ( failures < 4 ) {
-				status( $( '#relay-progress-detail' ), 'Retrying… (' + e.message + ')', 'busy' );
+				status( $( '#ezm-progress-detail' ), 'Retrying… (' + e.message + ')', 'busy' );
 				setTimeout( loop, 2000 * failures );
 				return;
 			}
@@ -359,57 +359,57 @@
 		} );
 	}
 
-	$( '#relay-cancel' ).addEventListener( 'click', function () {
+	$( '#ezm-cancel' ).addEventListener( 'click', function () {
 		state.cancelled = true;
-		post( 'cancel', { id: state.migration } ).then( showProgress ).catch( function ( e ) { status( $( '#relay-progress-detail' ), e.message, 'error' ); } );
+		post( 'cancel', { id: state.migration } ).then( showProgress ).catch( function ( e ) { status( $( '#ezm-progress-detail' ), e.message, 'error' ); } );
 	} );
-	$( '#relay-new' ).addEventListener( 'click', function () {
-		$( '#relay-progress' ).hidden = true;
-		$( '#relay-form' ).hidden = false;
+	$( '#ezm-new' ).addEventListener( 'click', function () {
+		$( '#ezm-progress' ).hidden = true;
+		$( '#ezm-form' ).hidden = false;
 		refresh();
 	} );
 
 	/* Settings -------------------------------------------------------------- */
 
-	$( '#relay-save-settings' ).addEventListener( 'click', function () {
-		var el = $( '#relay-settings-status' );
+	$( '#ezm-save-settings' ).addEventListener( 'click', function () {
+		var el = $( '#ezm-settings-status' );
 		status( el, 'Saving…', 'busy' );
 		post( 'save_settings', {
-			allow_pull: $( '#relay-allow-pull' ).checked ? 1 : '',
-			allow_push: $( '#relay-allow-push' ).checked ? 1 : '',
-			verify_ssl: $( '#relay-verify-ssl' ).checked ? 1 : ''
+			allow_pull: $( '#ezm-allow-pull' ).checked ? 1 : '',
+			allow_push: $( '#ezm-allow-push' ).checked ? 1 : '',
+			verify_ssl: $( '#ezm-verify-ssl' ).checked ? 1 : ''
 		} ).then( function () { status( el, '✓ Saved', 'ok' ); } ).catch( function ( e ) { status( el, e.message, 'error' ); } );
 	} );
-	$( '#relay-copy' ).addEventListener( 'click', function () {
-		var t = $( '#relay-own-connection' );
+	$( '#ezm-copy' ).addEventListener( 'click', function () {
+		var t = $( '#ezm-own-connection' );
 		t.select();
 		if ( navigator.clipboard ) { navigator.clipboard.writeText( t.value ); } else { document.execCommand( 'copy' ); }
 		this.textContent = '✓ Copied';
 	} );
-	$( '#relay-regenerate' ).addEventListener( 'click', function () {
+	$( '#ezm-regenerate' ).addEventListener( 'click', function () {
 		var btn = this;
 		if ( btn.dataset.armed !== '1' ) { btn.dataset.armed = '1'; btn.textContent = 'Click again: sites using the old key will be disconnected'; return; }
 		btn.dataset.armed = '';
-		post( 'regenerate_key', {} ).then( function ( d ) { $( '#relay-own-connection' ).value = d.connection; btn.textContent = '✓ New key generated'; } );
+		post( 'regenerate_key', {} ).then( function ( d ) { $( '#ezm-own-connection' ).value = d.connection; btn.textContent = '✓ New key generated'; } );
 	} );
 
 	/* Files tab ------------------------------------------------------------- */
 
 	function loadFiles() {
-		var box = $( '#relay-file-list' );
+		var box = $( '#ezm-file-list' );
 		box.textContent = 'Loading…';
 		post( 'list_files', {} ).then( renderFiles ).catch( function ( e ) { box.textContent = e.message; } );
 	}
 	function renderFiles( data ) {
-		var box = $( '#relay-file-list' );
+		var box = $( '#ezm-file-list' );
 		var rows = [];
 		[ 'exports', 'backups' ].forEach( function ( type ) {
 			data[ type ].forEach( function ( f ) {
-				rows.push( '<tr><td>' + ( type === 'exports' ? 'Export' : 'Backup' ) + '</td><td><a href="' + R.download + '&type=' + type + '&name=' + encodeURIComponent( f.name ) + '">' + esc( f.name ) + '</a></td><td>' + size( f.size ) + '</td><td>' + new Date( f.mtime * 1000 ).toLocaleString() + '</td><td><button type="button" class="button-link relay-del" data-type="' + type + '" data-name="' + esc( f.name ) + '">Delete</button></td></tr>' );
+				rows.push( '<tr><td>' + ( type === 'exports' ? 'Export' : 'Backup' ) + '</td><td><a href="' + R.download + '&type=' + type + '&name=' + encodeURIComponent( f.name ) + '">' + esc( f.name ) + '</a></td><td>' + size( f.size ) + '</td><td>' + new Date( f.mtime * 1000 ).toLocaleString() + '</td><td><button type="button" class="button-link ezm-del" data-type="' + type + '" data-name="' + esc( f.name ) + '">Delete</button></td></tr>' );
 			} );
 		} );
 		box.innerHTML = rows.length ? '<table class="widefat striped"><thead><tr><th>Type</th><th>File</th><th>Size</th><th>Date</th><th></th></tr></thead><tbody>' + rows.join( '' ) + '</tbody></table>' : '<p>No files yet.</p>';
-		$$( '.relay-del', box ).forEach( function ( b ) {
+		$$( '.ezm-del', box ).forEach( function ( b ) {
 			b.addEventListener( 'click', function () {
 				if ( b.dataset.armed !== '1' ) { b.dataset.armed = '1'; b.textContent = 'Confirm delete'; return; }
 				post( 'delete_file', { type: b.dataset.type, name: b.dataset.name } ).then( renderFiles );

@@ -11,12 +11,12 @@
  * it is rewritten token by token, so objects of unknown classes, references
  * (r:/R:) and enums survive untouched and no object is ever instantiated.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate;
+namespace EzMigrate;
 
-defined( 'ABSPATH' ) || defined( 'RELAY_MIGRATE_TESTING' ) || exit;
+defined( 'ABSPATH' ) || defined( 'EZ_MIGRATE_TESTING' ) || exit;
 
 class Replacer {
 

@@ -2,12 +2,12 @@
 /**
  * Runs find & replace over the rows of an existing table (used after a SQL file import).
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Db;
+namespace EzMigrate\Db;
 
-use RelayMigrate\Replacer;
+use EzMigrate\Replacer;
 
 defined( 'ABSPATH' ) || exit;
 

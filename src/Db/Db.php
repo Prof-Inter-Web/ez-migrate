@@ -6,17 +6,17 @@
  * "sanitizing" (strip_invalid_text) and placeholder escaping never alter data
  * being migrated.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Db;
+namespace EzMigrate\Db;
 
 defined( 'ABSPATH' ) || exit;
 
 class Db {
 
-	const TEMP_PREFIX = '_rlytmp_';
-	const OLD_PREFIX  = '_rlyold_';
+	const TEMP_PREFIX = '_ezmtmp_';
+	const OLD_PREFIX  = '_ezmold_';
 
 	/**
 	 * @return \mysqli
@@ -27,7 +27,7 @@ class Db {
 			$wpdb->db_connect();
 		}
 		if ( ! $wpdb->dbh instanceof \mysqli ) {
-			throw new \RuntimeException( 'Relay Migrate needs a mysqli database connection.' );
+			throw new \RuntimeException( 'EZ Migrate needs a mysqli database connection.' );
 		}
 		return $wpdb->dbh;
 	}

@@ -2,14 +2,14 @@
 /**
  * WP-CLI commands.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Cli;
+namespace EzMigrate\Cli;
 
-use RelayMigrate\Migration\Migration;
-use RelayMigrate\Settings;
-use RelayMigrate\Storage;
+use EzMigrate\Migration\Migration;
+use EzMigrate\Settings;
+use EzMigrate\Storage;
 use WP_CLI;
 
 defined( 'ABSPATH' ) || exit;
@@ -49,7 +49,7 @@ class Command {
 	 * : "all" or comma-separated theme folders.
 	 *
 	 * [--plugins=<plugins>]
-	 * : "all" or comma-separated plugin folders. Relay Migrate itself is never transferred.
+	 * : "all" or comma-separated plugin folders. EZ Migrate itself is never transferred.
 	 *
 	 * [--mu-plugins]
 	 * : Also transfer must-use plugins.
@@ -80,7 +80,7 @@ class Command {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp relay push https://staging.example.com 0123456789abcdef0123456789abcdef01234567 --media --themes=all --plugins=all
+	 *     wp ez-migrate push https://staging.example.com 0123456789abcdef0123456789abcdef01234567 --media --themes=all --plugins=all
 	 */
 	public function push( $args, $assoc ) {
 		$this->remote_migration( 'push', $args, $assoc );
@@ -200,7 +200,7 @@ class Command {
 	/**
 	 * Import a SQL file, replacing this site's database.
 	 *
-	 * Files exported by Relay Migrate have their URLs and paths replaced automatically.
+	 * Files exported by EZ Migrate have their URLs and paths replaced automatically.
 	 *
 	 * ## OPTIONS
 	 *
@@ -394,7 +394,7 @@ class Command {
 		do {
 			$p = $migration->step( 30.0 );
 			foreach ( array_slice( $p['log'], $seen ) as $line ) {
-				WP_CLI::debug( $line[1], 'relay' );
+				WP_CLI::debug( $line[1], 'ezm' );
 			}
 			$seen = count( $p['log'] );
 			$bar->tick( max( 0, $p['percent'] - $last ) );

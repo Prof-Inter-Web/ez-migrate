@@ -1,24 +1,24 @@
 <?php
 /**
- * Receives signed requests from another Relay Migrate site.
+ * Receives signed requests from another EZ Migrate site.
  *
  * Uses admin-ajax.php rather than the REST API because security plugins often
  * block or rename the REST API on production sites.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Remote;
+namespace EzMigrate\Remote;
 
-use RelayMigrate\Operations;
-use RelayMigrate\Settings;
+use EzMigrate\Operations;
+use EzMigrate\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
 class Server {
 
-	const ACTION = 'relay_migrate_remote';
-	const MARKER = "RELAYv1\n";
+	const ACTION = 'ez_migrate_remote';
+	const MARKER = "EZMIGv1\n";
 
 	public static function register() {
 		add_action( 'wp_ajax_nopriv_' . self::ACTION, array( __CLASS__, 'handle' ) );
@@ -34,13 +34,13 @@ class Server {
 
 		try {
 			$body = (string) file_get_contents( 'php://input' );
-			$op   = isset( $_SERVER['HTTP_X_RELAY_OP'] ) ? (string) $_SERVER['HTTP_X_RELAY_OP'] : '';
+			$op   = isset( $_SERVER['HTTP_X_EZMIGRATE_OP'] ) ? (string) $_SERVER['HTTP_X_EZMIGRATE_OP'] : '';
 			Signer::verify(
 				Settings::get()['key'],
 				$op,
-				isset( $_SERVER['HTTP_X_RELAY_TIME'] ) ? (string) $_SERVER['HTTP_X_RELAY_TIME'] : '',
-				isset( $_SERVER['HTTP_X_RELAY_NONCE'] ) ? (string) $_SERVER['HTTP_X_RELAY_NONCE'] : '',
-				isset( $_SERVER['HTTP_X_RELAY_SIGNATURE'] ) ? (string) $_SERVER['HTTP_X_RELAY_SIGNATURE'] : '',
+				isset( $_SERVER['HTTP_X_EZMIGRATE_TIME'] ) ? (string) $_SERVER['HTTP_X_EZMIGRATE_TIME'] : '',
+				isset( $_SERVER['HTTP_X_EZMIGRATE_NONCE'] ) ? (string) $_SERVER['HTTP_X_EZMIGRATE_NONCE'] : '',
+				isset( $_SERVER['HTTP_X_EZMIGRATE_SIGNATURE'] ) ? (string) $_SERVER['HTTP_X_EZMIGRATE_SIGNATURE'] : '',
 				$body
 			);
 			$payload = Codec::decode( $body );

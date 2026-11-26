@@ -2,16 +2,16 @@
 /**
  * Plugin settings: connection key and what remote sites are allowed to do.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate;
+namespace EzMigrate;
 
 defined( 'ABSPATH' ) || exit;
 
 class Settings {
 
-	const OPTION = 'relay_migrate_settings';
+	const OPTION = 'ez_migrate_settings';
 
 	public static function defaults() {
 		return array(
@@ -69,7 +69,7 @@ class Settings {
 	public static function parse_connection_info( $text ) {
 		$parts = preg_split( '/\s+/', trim( (string) $text ) );
 		if ( count( $parts ) !== 2 || ! preg_match( '#^https?://#i', $parts[0] ) || strlen( $parts[1] ) < 32 ) {
-			throw new \InvalidArgumentException( __( 'Paste the connection info from the other site: its URL on the first line and its key on the second.', 'relay-migrate' ) );
+			throw new \InvalidArgumentException( __( 'Paste the connection info from the other site: its URL on the first line and its key on the second.', 'ez-migrate' ) );
 		}
 		return array( 'url' => untrailingslashit( $parts[0] ), 'key' => $parts[1] );
 	}

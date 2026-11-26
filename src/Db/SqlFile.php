@@ -2,10 +2,10 @@
 /**
  * Reading and writing SQL dump files.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Db;
+namespace EzMigrate\Db;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ class SqlFile {
 	 */
 	public static function header( array $info ) {
 		$lines = array(
-			'-- Relay Migrate SQL export',
+			'-- EZ Migrate SQL export',
 			'-- Generated: ' . gmdate( 'Y-m-d H:i:s' ) . ' UTC',
 			'-- Home URL: ' . $info['home_url'],
 			'-- Site URL: ' . $info['site_url'],

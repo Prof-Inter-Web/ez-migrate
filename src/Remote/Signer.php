@@ -2,10 +2,10 @@
 /**
  * HMAC request signing between two sites sharing a connection key.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Remote;
+namespace EzMigrate\Remote;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -14,7 +14,7 @@ class Signer {
 	const MAX_SKEW = 600;
 
 	public static function signature( $key, $op, $time, $nonce, $body ) {
-		return hash_hmac( 'sha256', implode( "\n", array( 'relay-migrate-v1', $op, $time, $nonce, hash( 'sha256', $body ) ) ), $key );
+		return hash_hmac( 'sha256', implode( "\n", array( 'ez-migrate-v1', $op, $time, $nonce, hash( 'sha256', $body ) ) ), $key );
 	}
 
 	/**
@@ -24,10 +24,10 @@ class Signer {
 		$time  = (string) time();
 		$nonce = bin2hex( random_bytes( 16 ) );
 		return array(
-			'X-Relay-Op'        => $op,
-			'X-Relay-Time'      => $time,
-			'X-Relay-Nonce'     => $nonce,
-			'X-Relay-Signature' => self::signature( $key, $op, $time, $nonce, $body ),
+			'X-EzMigrate-Op'        => $op,
+			'X-EzMigrate-Time'      => $time,
+			'X-EzMigrate-Nonce'     => $nonce,
+			'X-EzMigrate-Signature' => self::signature( $key, $op, $time, $nonce, $body ),
 		);
 	}
 
@@ -45,7 +45,7 @@ class Signer {
 		if ( ! hash_equals( $expected, (string) $signature ) ) {
 			throw new \RuntimeException( 'Invalid connection key. Copy the connection info again from the remote site.' );
 		}
-		$seen = 'relay_nonce_' . $nonce;
+		$seen = 'ezm_nonce_' . $nonce;
 		if ( get_transient( $seen ) ) {
 			throw new \RuntimeException( 'This request was already received (replay refused).' );
 		}

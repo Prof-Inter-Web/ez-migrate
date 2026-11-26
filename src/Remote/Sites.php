@@ -2,12 +2,12 @@
 /**
  * A migration talks to two "sites": this one (direct calls) and possibly a remote one (signed HTTP).
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Remote;
+namespace EzMigrate\Remote;
 
-use RelayMigrate\Operations;
+use EzMigrate\Operations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -76,14 +76,14 @@ class RemoteSite implements Site {
 					'sslverify'   => $this->verify_ssl,
 					'headers'     => $headers + Signer::headers( $this->key, $op, $body ),
 					'body'        => $body,
-					'user-agent'  => 'RelayMigrate/' . RELAY_MIGRATE_VERSION,
+					'user-agent'  => 'EzMigrate/' . EZ_MIGRATE_VERSION,
 				)
 			);
 
 			if ( is_wp_error( $response ) ) {
 				$last_error = $response->get_error_message();
 				if ( false !== stripos( $last_error, 'ssl' ) || false !== stripos( $last_error, 'certificate' ) ) {
-					$last_error .= ' — ' . __( 'If the remote site uses a self-signed certificate, turn off SSL verification in the settings.', 'relay-migrate' );
+					$last_error .= ' — ' . __( 'If the remote site uses a self-signed certificate, turn off SSL verification in the settings.', 'ez-migrate' );
 					break;
 				}
 				sleep( $attempt );
@@ -96,7 +96,7 @@ class RemoteSite implements Site {
 			if ( in_array( $code, array( 301, 302, 307, 308 ), true ) ) {
 				$location = wp_remote_retrieve_header( $response, 'location' );
 				/* translators: %s: URL */
-				throw new \RuntimeException( sprintf( __( 'The remote site redirects to %s. Use the URL shown in its own connection info.', 'relay-migrate' ), $location ) );
+				throw new \RuntimeException( sprintf( __( 'The remote site redirects to %s. Use the URL shown in its own connection info.', 'ez-migrate' ), $location ) );
 			}
 
 			$pos = strpos( $text, Server::MARKER );
@@ -118,12 +118,12 @@ class RemoteSite implements Site {
 		}
 
 		/* translators: %s: error message */
-		throw new \RuntimeException( sprintf( __( 'Could not reach the remote site: %s', 'relay-migrate' ), $last_error ) );
+		throw new \RuntimeException( sprintf( __( 'Could not reach the remote site: %s', 'ez-migrate' ), $last_error ) );
 	}
 
 	private static function describe_bad_response( $code, $text ) {
 		if ( '0' === trim( $text ) || '' === trim( $text ) ) {
-			return sprintf( 'HTTP %d. Relay Migrate does not seem to be active on the remote site.', $code );
+			return sprintf( 'HTTP %d. EZ Migrate does not seem to be active on the remote site.', $code );
 		}
 		$plain = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $text ) ) );
 		return sprintf( 'HTTP %d: %s', $code, mb_substr( $plain, 0, 300 ) );

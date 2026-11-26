@@ -5,16 +5,16 @@
  * State lives in files rather than in the options table because a migration
  * replaces the options table of the destination.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate;
+namespace EzMigrate;
 
 defined( 'ABSPATH' ) || exit;
 
 class Storage {
 
-	const DIR = 'relay-migrate-data';
+	const DIR = 'ez-migrate-data';
 
 	public static function dir( $sub = '' ) {
 		$uploads = wp_upload_dir( null, false );

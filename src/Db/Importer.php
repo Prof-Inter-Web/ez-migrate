@@ -2,10 +2,10 @@
 /**
  * Executes SQL statements produced by the Exporter (or read from a SQL file).
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Db;
+namespace EzMigrate\Db;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -13,7 +13,7 @@ class Importer {
 
 	/**
 	 * Run statements. When $temp_only is true (the default) every statement must
-	 * target a Relay Migrate temporary table, so a migration can never touch live
+	 * target a EZ Migrate temporary table, so a migration can never touch live
 	 * tables before the final swap.
 	 *
 	 * @param string[] $statements

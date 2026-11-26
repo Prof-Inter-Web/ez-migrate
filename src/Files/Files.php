@@ -2,12 +2,12 @@
 /**
  * File scanning, reading and writing for media, themes, plugins and other wp-content files.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Files;
+namespace EzMigrate\Files;
 
-use RelayMigrate\Storage;
+use EzMigrate\Storage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -80,7 +80,7 @@ class Files {
 		if ( in_array( $name, self::EXCLUDED_NAMES, true ) ) {
 			return true;
 		}
-		if ( 'plugins' === $root && basename( dirname( RELAY_MIGRATE_FILE ) ) === $name ) {
+		if ( 'plugins' === $root && basename( dirname( EZ_MIGRATE_FILE ) ) === $name ) {
 			return true; // Never overwrite or delete ourselves.
 		}
 		if ( 'uploads' === $root && Storage::DIR === $name ) {
@@ -121,7 +121,7 @@ class Files {
 			return; // Symlinks are skipped to avoid loops and writing outside the root.
 		}
 		if ( is_file( $abs ) ) {
-			if ( '.relaypart' !== substr( $rel, -10 ) ) {
+			if ( '.ezmpart' !== substr( $rel, -10 ) ) {
 				$files[] = array( $rel, (int) filesize( $abs ), (int) filemtime( $abs ) );
 			}
 			return;
@@ -232,7 +232,7 @@ class Files {
 			if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
 				throw new \RuntimeException( 'Cannot create folder for ' . $item['path'] );
 			}
-			$part   = $abs . '.relaypart';
+			$part   = $abs . '.ezmpart';
 			$offset = (int) $item['offset'];
 			if ( 0 === $offset && file_exists( $part ) ) {
 				unlink( $part );

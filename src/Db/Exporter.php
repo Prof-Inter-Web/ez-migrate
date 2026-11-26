@@ -2,12 +2,12 @@
 /**
  * Exports a table as SQL statements, in resumable chunks, applying find & replace.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Db;
+namespace EzMigrate\Db;
 
-use RelayMigrate\Replacer;
+use EzMigrate\Replacer;
 
 defined( 'ABSPATH' ) || exit;
 

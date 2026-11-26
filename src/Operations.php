@@ -3,16 +3,16 @@
  * The unit operations a migration is made of. They run either locally or on
  * the remote site (through Remote\Server), with the same code on both ends.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate;
+namespace EzMigrate;
 
-use RelayMigrate\Db\Db;
-use RelayMigrate\Db\Exporter;
-use RelayMigrate\Db\Finalizer;
-use RelayMigrate\Db\Importer;
-use RelayMigrate\Files\Files;
+use EzMigrate\Db\Db;
+use EzMigrate\Db\Exporter;
+use EzMigrate\Db\Finalizer;
+use EzMigrate\Db\Importer;
+use EzMigrate\Files\Files;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -47,7 +47,7 @@ class Operations {
 			self::check_permission( self::PERMISSIONS[ $op ] );
 		}
 		if ( is_multisite() && 'info' !== $op ) {
-			throw new \RuntimeException( __( 'Multisite networks are not supported yet.', 'relay-migrate' ) );
+			throw new \RuntimeException( __( 'Multisite networks are not supported yet.', 'ez-migrate' ) );
 		}
 		$method = 'op_' . $op;
 		return self::$method( $payload );
@@ -60,9 +60,9 @@ class Operations {
 			|| ( 'push' === $needed && $s['allow_push'] )
 			|| ( 'either' === $needed && ( $s['allow_pull'] || $s['allow_push'] ) );
 		if ( ! $ok ) {
-			$what = 'push' === $needed ? __( 'Allow push (accept data from other sites)', 'relay-migrate' ) : __( 'Allow pull (let other sites download this site)', 'relay-migrate' );
+			$what = 'push' === $needed ? __( 'Allow push (accept data from other sites)', 'ez-migrate' ) : __( 'Allow pull (let other sites download this site)', 'ez-migrate' );
 			/* translators: %s: setting label */
-			throw new \RuntimeException( sprintf( __( 'The remote site refuses this. Turn on "%s" in its Relay Migrate settings.', 'relay-migrate' ), $what ) );
+			throw new \RuntimeException( sprintf( __( 'The remote site refuses this. Turn on "%s" in its EZ Migrate settings.', 'ez-migrate' ), $what ) );
 		}
 	}
 
@@ -83,7 +83,7 @@ class Operations {
 			$roots[ $root ] = Files::top_level( $root );
 		}
 		return array(
-			'plugin_version'     => RELAY_MIGRATE_VERSION,
+			'plugin_version'     => EZ_MIGRATE_VERSION,
 			'home_url'           => untrailingslashit( home_url() ),
 			'site_url'           => untrailingslashit( site_url() ),
 			'path'               => untrailingslashit( wp_normalize_path( ABSPATH ) ),

@@ -1,11 +1,11 @@
 <?php
 // Standalone tests for the serialized-safe replacer. Run: php tests/replacer-test.php
-define( 'RELAY_MIGRATE_TESTING', true );
+define( 'EZ_MIGRATE_TESTING', true );
 require __DIR__ . '/../src/Replacer.php';
 
-use RelayMigrate\Replacer;
+use EzMigrate\Replacer;
 
-class Relay_Test_Thing {
+class Ezm_Test_Thing {
 	public $url;
 	protected $prot = 'http://old.test/p';
 	private $priv   = 'x http://old.test y';
@@ -69,7 +69,7 @@ function rand_value( $depth ) {
 			}
 			return $a;
 		case 7:
-			$o         = new Relay_Test_Thing();
+			$o         = new Ezm_Test_Thing();
 			$o->url    = $find . '/obj';
 			$o->nested = rand_value( $depth + 1 );
 			return $o;

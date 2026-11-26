@@ -5,19 +5,19 @@
  * Work is split into small steps so it can be driven by the browser (one AJAX
  * request per step) or by WP-CLI (a loop). State is kept in a JSON file.
  *
- * @package RelayMigrate
+ * @package EzMigrate
  */
 
-namespace RelayMigrate\Migration;
+namespace EzMigrate\Migration;
 
-use RelayMigrate\Db\Db;
-use RelayMigrate\Db\InPlaceReplacer;
-use RelayMigrate\Db\SqlFile;
-use RelayMigrate\Remote\LocalSite;
-use RelayMigrate\Remote\RemoteSite;
-use RelayMigrate\Remote\Site;
-use RelayMigrate\Settings;
-use RelayMigrate\Storage;
+use EzMigrate\Db\Db;
+use EzMigrate\Db\InPlaceReplacer;
+use EzMigrate\Db\SqlFile;
+use EzMigrate\Remote\LocalSite;
+use EzMigrate\Remote\RemoteSite;
+use EzMigrate\Remote\Site;
+use EzMigrate\Settings;
+use EzMigrate\Storage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,7 +48,7 @@ class Migration {
 			throw new \InvalidArgumentException( 'Unknown migration type.' );
 		}
 		if ( is_multisite() ) {
-			throw new \RuntimeException( __( 'Multisite networks are not supported yet.', 'relay-migrate' ) );
+			throw new \RuntimeException( __( 'Multisite networks are not supported yet.', 'ez-migrate' ) );
 		}
 
 		$options = wp_parse_args(
@@ -97,16 +97,16 @@ class Migration {
 			$remote = new RemoteSite( $conn['url'], $conn['key'], Settings::get()['verify_ssl'] );
 			$info   = $remote->call( 'info' );
 			if ( ! empty( $info['multisite'] ) ) {
-				throw new \RuntimeException( __( 'The remote site is a multisite network, which is not supported yet.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'The remote site is a multisite network, which is not supported yet.', 'ez-migrate' ) );
 			}
 			if ( 'push' === $intent && empty( $info['allow_push'] ) ) {
-				throw new \RuntimeException( __( 'The remote site does not accept pushes. Turn on "Allow push" in its Relay Migrate settings.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'The remote site does not accept pushes. Turn on "Allow push" in its EZ Migrate settings.', 'ez-migrate' ) );
 			}
 			if ( 'pull' === $intent && empty( $info['allow_pull'] ) ) {
-				throw new \RuntimeException( __( 'The remote site does not allow pulls. Turn on "Allow pull" in its Relay Migrate settings.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'The remote site does not allow pulls. Turn on "Allow pull" in its EZ Migrate settings.', 'ez-migrate' ) );
 			}
 			if ( untrailingslashit( $info['site_url'] ) === untrailingslashit( $local_info['site_url'] ) && $info['path'] === $local_info['path'] ) {
-				throw new \RuntimeException( __( 'That connection info belongs to this very site.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'That connection info belongs to this very site.', 'ez-migrate' ) );
 			}
 			$state['connection'] = $conn;
 			$state['remote']     = self::slim_info( $info );
@@ -137,7 +137,7 @@ class Migration {
 				);
 			}
 		}
-		new \RelayMigrate\Replacer( $pairs ); // Validates regular expressions early.
+		new \EzMigrate\Replacer( $pairs ); // Validates regular expressions early.
 		$state['pairs'] = $pairs;
 
 		// Tables.
@@ -147,7 +147,7 @@ class Migration {
 		if ( 'import' !== $intent && $state['database'] ) {
 			$state['tables'] = self::pick_tables( $source_info, isset( $config['tables'] ) ? $config['tables'] : null );
 			if ( empty( $state['tables'] ) ) {
-				throw new \RuntimeException( __( 'No tables to migrate.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'No tables to migrate.', 'ez-migrate' ) );
 			}
 			foreach ( $state['tables'] as $t ) {
 				$state['bytes_all'] += $t['bytes'];
@@ -164,12 +164,12 @@ class Migration {
 		if ( 'import' === $intent ) {
 			$name = isset( $config['import_file'] ) ? basename( (string) $config['import_file'] ) : '';
 			if ( '' === $name || ! is_file( Storage::file( 'imports', $name ) ) ) {
-				throw new \RuntimeException( __( 'Upload a .sql or .sql.gz file to import.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'Upload a .sql or .sql.gz file to import.', 'ez-migrate' ) );
 			}
 			$state['import_file'] = $name;
 			$state['bytes_all']   = (int) filesize( Storage::file( 'imports', $name ) );
 
-			// Files made by Relay Migrate say where they came from: replace those URLs and paths automatically.
+			// Files made by EZ Migrate say where they came from: replace those URLs and paths automatically.
 			$header = SqlFile::read_header( Storage::file( 'imports', $name ) );
 			if ( ( ! isset( $config['auto_pairs'] ) || $config['auto_pairs'] ) && isset( $header['home_url'], $header['site_url'], $header['path'] ) ) {
 				$state['pairs'] = array_merge( self::auto_pairs( $header, $local_info ), $state['pairs'] );
@@ -228,7 +228,7 @@ class Migration {
 			foreach ( $wanted as $name ) {
 				if ( ! isset( $all[ $name ] ) ) {
 					/* translators: %s: table name */
-					throw new \RuntimeException( sprintf( __( 'Table %s does not exist on the source site.', 'relay-migrate' ), $name ) );
+					throw new \RuntimeException( sprintf( __( 'Table %s does not exist on the source site.', 'ez-migrate' ), $name ) );
 				}
 				$out[] = $all[ $name ];
 			}
@@ -311,7 +311,7 @@ class Migration {
 		}
 		$state = Storage::load_json( 'state', $id . '.json' );
 		if ( ! $state ) {
-			throw new \RuntimeException( __( 'This migration no longer exists.', 'relay-migrate' ) );
+			throw new \RuntimeException( __( 'This migration no longer exists.', 'ez-migrate' ) );
 		}
 		return new self( $state );
 	}
@@ -599,7 +599,7 @@ class Migration {
 
 		if ( $done ) {
 			if ( empty( $pos['created'] ) ) {
-				throw new \RuntimeException( __( 'No CREATE TABLE statement was found in the file.', 'relay-migrate' ) );
+				throw new \RuntimeException( __( 'No CREATE TABLE statement was found in the file.', 'ez-migrate' ) );
 			}
 			$this->s['imported_tables'] = $pos['created'];
 			$this->log( sprintf( '%d tables imported.', count( $pos['created'] ) ) );
