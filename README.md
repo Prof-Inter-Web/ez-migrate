@@ -6,9 +6,9 @@ Elle couvre les fonctions de WP Migrate Pro, avec un code indépendant (voir `NO
 
 ## Téléchargement
 
-**[⬇ Télécharger ez-migrate.zip (dernière version)](https://github.com/Prof-Inter-Web/ez-migrate/releases/latest/download/ez-migrate.zip)**
+**[⬇ Télécharger ez-migrate.zip (version 0.1.0)](https://github.com/Prof-Inter-Web/ez-migrate/raw/main/dist/ez-migrate.zip)**
 
-Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisir le fichier, puis *Activer*. À faire sur **les deux sites**. Toutes les versions sont sur la page [Releases](https://github.com/Prof-Inter-Web/ez-migrate/releases).
+Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisir le fichier, puis *Activer*. À faire sur **les deux sites**.
 
 ## Captures d'écran
 
@@ -43,7 +43,7 @@ Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisi
 
 ## Installation
 
-1. Installer [ez-migrate.zip](https://github.com/Prof-Inter-Web/ez-migrate/releases/latest/download/ez-migrate.zip) sur **les deux sites** (ou copier le dossier dans `wp-content/plugins/ez-migrate`), puis activer.
+1. Installer [ez-migrate.zip](https://github.com/Prof-Inter-Web/ez-migrate/raw/main/dist/ez-migrate.zip) sur **les deux sites** (ou copier le dossier dans `wp-content/plugins/ez-migrate`), puis activer.
 2. Sur le site qui sera contacté : **Outils → EZ Migrate → Settings**, cocher *Allow push* et/ou *Allow pull*, copier les *Connection info*.
 3. Sur l'autre site : onglet *Migrate*, choisir Push ou Pull, coller les infos de connexion, ajuster, lancer.
 
