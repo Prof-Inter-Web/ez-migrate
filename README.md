@@ -6,7 +6,7 @@ Une alternative libre et indépendante aux extensions de migration commerciales 
 
 ## Téléchargement
 
-**[⬇ Télécharger ez-migrate.zip (version 0.2.0)](https://github.com/Prof-Inter-Web/ez-migrate/raw/main/dist/ez-migrate.zip)**
+**[⬇ Télécharger ez-migrate.zip (version 0.2.1)](https://github.com/Prof-Inter-Web/ez-migrate/raw/main/dist/ez-migrate.zip)**
 
 Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisir le fichier, puis *Activer*. À faire sur **les deux sites**.
 
@@ -52,6 +52,7 @@ Dans WordPress : *Extensions → Ajouter → Téléverser une extension*, choisi
 | **Types de contenu** | Ne migrer que certains types de contenu (articles, pages, produits…), métadonnées comprises. |
 | **Suivi** | Progression par étape (tables, médias, thèmes, extensions), pause / reprise, annulation sans dégât, récapitulatif final. |
 | **Options** | Exclure transients, révisions, spams ; remplacer ou non les GUID ; conserver les extensions actives ou la visibilité moteurs de recherche de la destination. |
+| **Compatibilité** | MySQL, MariaDB, et SQLite (WordPress Playground). |
 | **Langues** | Interface en anglais et en français (affichée selon la langue de WordPress). Fichier `languages/ez-migrate.pot` fourni pour d’autres traductions. |
 | **WP-CLI** | `wp ez-migrate push|pull|export|import|find-replace|backup|profiles|profile|settings` |
 
@@ -117,5 +118,6 @@ Les scénarios de bout en bout (push, pull, import, export, rechercher/remplacer
 ## Limites actuelles
 
 - Pas de multisite (refusé explicitement).
+- Sur SQLite (WordPress Playground, certains hébergeurs), la bascule finale des tables se fait par copie au lieu d'un renommage atomique : c'est plus lent sur une grosse base. Playground ne peut pas recevoir de push ni de pull d'un autre site ; l'export, l'import, la sauvegarde et le rechercher/remplacer y fonctionnent.
 - Le scan des fichiers se fait en une requête : très grosses médiathèques (centaines de milliers de fichiers) non optimisées.
 - Après un pull ou un import, l'utilisateur est déconnecté si les comptes diffèrent.

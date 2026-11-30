@@ -73,7 +73,7 @@ class InPlaceReplacer {
 					foreach ( $pk as $key ) {
 						$where[] = Db::ident( $key ) . ' = ' . Db::quote( $row[ $key ] );
 					}
-					Db::query( 'UPDATE ' . Db::ident( $table ) . ' SET ' . implode( ', ', $set ) . ' WHERE ' . implode( ' AND ', $where ) . ' LIMIT 1' );
+					Db::query( 'UPDATE ' . Db::ident( $table ) . ' SET ' . implode( ', ', $set ) . ' WHERE ' . implode( ' AND ', $where ) );
 					$updated++;
 				}
 			}

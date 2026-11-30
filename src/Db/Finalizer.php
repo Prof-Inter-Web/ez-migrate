@@ -55,19 +55,19 @@ class Finalizer {
 			}
 		}
 
-		// One atomic RENAME for all tables: live -> old, temp -> live.
+		// One atomic RENAME for all tables (on MySQL): live -> old, temp -> live.
 		$renames = array();
 		$old     = array();
 		foreach ( $tables as $table ) {
 			if ( Db::table_exists( $table ) ) {
 				$old_name = substr( Db::OLD_PREFIX . $table, 0, 64 );
 				Db::query( 'DROP TABLE IF EXISTS ' . Db::ident( $old_name ) );
-				$renames[] = Db::ident( $table ) . ' TO ' . Db::ident( $old_name );
+				$renames[] = array( $table, $old_name );
 				$old[]     = $old_name;
 			}
-			$renames[] = Db::ident( Db::TEMP_PREFIX . $table ) . ' TO ' . Db::ident( $table );
+			$renames[] = array( Db::TEMP_PREFIX . $table, $table );
 		}
-		Db::query( 'RENAME TABLE ' . implode( ', ', $renames ) );
+		Db::rename_tables( $renames );
 		foreach ( $old as $old_name ) {
 			Db::query( 'DROP TABLE IF EXISTS ' . Db::ident( $old_name ) );
 		}

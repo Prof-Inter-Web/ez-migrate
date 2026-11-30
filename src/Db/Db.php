@@ -19,6 +19,19 @@ class Db {
 	const OLD_PREFIX  = '_ezmold_';
 
 	/**
+	 * Whether WordPress talks to MySQL/MariaDB through mysqli. When it does not
+	 * (WordPress Playground and other SQLite setups emulate MySQL), every query
+	 * goes through $wpdb instead.
+	 */
+	public static function native() {
+		global $wpdb;
+		if ( ! $wpdb->dbh && method_exists( $wpdb, 'db_connect' ) && ! defined( 'DB_ENGINE' ) ) {
+			$wpdb->db_connect();
+		}
+		return $wpdb->dbh instanceof \mysqli;
+	}
+
+	/**
 	 * @return \mysqli
 	 */
 	public static function link() {
@@ -36,6 +49,9 @@ class Db {
 	 * @return \mysqli_result|bool
 	 */
 	public static function query( $sql ) {
+		if ( ! self::native() ) {
+			return self::wpdb_run( $sql, false );
+		}
 		try {
 			$result = mysqli_query( self::link(), $sql );
 		} catch ( \mysqli_sql_exception $e ) {
@@ -57,6 +73,10 @@ class Db {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function rows( $sql ) {
+		if ( ! self::native() ) {
+			$rows = self::wpdb_run( $sql, true );
+			return is_array( $rows ) ? $rows : array();
+		}
 		$result = self::query( $sql );
 		if ( ! $result instanceof \mysqli_result ) {
 			return array();
@@ -75,7 +95,73 @@ class Db {
 	}
 
 	public static function esc( $value ) {
+		if ( ! self::native() ) {
+			// Same escaping as mysqli_real_escape_string() for utf8mb4.
+			return strtr( (string) $value, array( '\\' => '\\\\', "\0" => '\\0', "\n" => '\\n', "\r" => '\\r', "'" => "\\'", '"' => '\\"', "\x1a" => '\\Z' ) );
+		}
 		return mysqli_real_escape_string( self::link(), (string) $value );
+	}
+
+	/**
+	 * Run a query through $wpdb (SQLite and other non-mysqli setups).
+	 *
+	 * @return mixed
+	 */
+	private static function wpdb_run( $sql, $select ) {
+		global $wpdb;
+		$wpdb->check_current_query = false;
+		$wpdb->last_error          = '';
+		$suppress                  = $wpdb->suppress_errors( true );
+		try {
+			$result = $select ? $wpdb->get_results( $sql, ARRAY_A ) : $wpdb->query( $sql );
+		} catch ( \Throwable $e ) {
+			$wpdb->suppress_errors( $suppress );
+			throw new \RuntimeException( self::describe_error( $e->getMessage(), $sql ), 0, $e );
+		}
+		$wpdb->suppress_errors( $suppress );
+		if ( '' !== (string) $wpdb->last_error || ( ! $select && false === $result ) ) {
+			throw new \RuntimeException( self::describe_error( wp_strip_all_tags( (string) $wpdb->last_error ), $sql ) );
+		}
+		return $result;
+	}
+
+	/**
+	 * Rename tables. On MySQL this is one atomic RENAME TABLE; on SQLite
+	 * (where RENAME TABLE is not supported) each table is copied.
+	 *
+	 * @param array<int,array{0:string,1:string}> $renames List of [from, to].
+	 */
+	public static function rename_tables( array $renames ) {
+		if ( ! $renames ) {
+			return;
+		}
+		if ( self::native() ) {
+			$parts = array();
+			foreach ( $renames as $pair ) {
+				$parts[] = self::ident( $pair[0] ) . ' TO ' . self::ident( $pair[1] );
+			}
+			self::query( 'RENAME TABLE ' . implode( ', ', $parts ) );
+			return;
+		}
+		foreach ( $renames as $pair ) {
+			list( $from, $to ) = $pair;
+			$create = self::rows( 'SHOW CREATE TABLE ' . self::ident( $from ) );
+			$create = isset( $create[0]['Create Table'] ) ? $create[0]['Create Table'] : '';
+			if ( '' === $create ) {
+				throw new \RuntimeException( sprintf( 'Could not read the structure of %s.', $from ) );
+			}
+			$cols = array();
+			foreach ( self::columns( $from ) as $c ) {
+				if ( ! $c['generated'] ) {
+					$cols[] = self::ident( $c['name'] );
+				}
+			}
+			$cols = implode( ', ', $cols );
+			self::query( 'DROP TABLE IF EXISTS ' . self::ident( $to ) );
+			self::query( preg_replace( '/^CREATE TABLE `(?:[^`]|``)+`/', 'CREATE TABLE ' . self::ident( $to ), $create, 1 ) );
+			self::query( 'INSERT INTO ' . self::ident( $to ) . ' (' . $cols . ') SELECT ' . $cols . ' FROM ' . self::ident( $from ) );
+			self::query( 'DROP TABLE ' . self::ident( $from ) );
+		}
 	}
 
 	public static function quote( $value ) {
@@ -156,7 +242,11 @@ class Db {
 	}
 
 	public static function max_allowed_packet() {
-		return (int) self::value( 'SELECT @@max_allowed_packet' );
+		try {
+			return (int) self::value( 'SELECT @@max_allowed_packet' );
+		} catch ( \RuntimeException $e ) {
+			return 0;
+		}
 	}
 
 	/**

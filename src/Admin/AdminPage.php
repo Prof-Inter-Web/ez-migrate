@@ -22,6 +22,9 @@ class AdminPage {
 	const SLUG  = 'ez-migrate';
 	const NONCE = 'ez_migrate_admin';
 
+	/** @var string|null Error met while preparing the screen, shown instead of a fatal error. */
+	private static $boot_error = null;
+
 	const AJAX = array( 'connect', 'start', 'step', 'cancel', 'upload', 'save_settings', 'regenerate_key', 'list_files', 'delete_file', 'save_profile', 'delete_profile', 'restore' );
 
 	public static function register() {
@@ -49,10 +52,13 @@ class AdminPage {
 		wp_enqueue_script( 'ez-migrate', $url . 'admin.js', array(), EZ_MIGRATE_VERSION, true );
 
 		global $wpdb;
-		$local_info = Operations::dispatch( 'info', array(), false );
-		$tables     = array();
-		foreach ( \EzMigrate\Db\Db::list_tables() as $t ) {
-			$tables[] = $t;
+		try {
+			$local_info = Operations::dispatch( 'info', array(), false );
+			$tables     = $local_info['tables'];
+		} catch ( \Throwable $e ) {
+			self::$boot_error = $e->getMessage();
+			$local_info       = array( 'post_types' => array() );
+			$tables           = array();
 		}
 		wp_localize_script(
 			'ez-migrate',
@@ -98,6 +104,10 @@ class AdminPage {
 					<div class="ezm-subtitle"><?php echo esc_html( untrailingslashit( home_url() ) ); ?></div>
 				</div>
 			</header>
+
+			<?php if ( self::$boot_error ) : ?>
+				<div class="notice notice-error"><p><strong><?php esc_html_e( 'EZ Migrate cannot read this site’s database.', 'ez-migrate' ); ?></strong> <?php echo esc_html( self::$boot_error ); ?></p></div>
+			<?php endif; ?>
 
 			<?php if ( is_multisite() ) : ?>
 				<div class="notice notice-warning"><p><?php esc_html_e( 'Multisite networks are not supported yet.', 'ez-migrate' ); ?></p></div>
